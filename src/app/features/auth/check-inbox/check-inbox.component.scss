@@ -1,0 +1,17 @@
+@use 'auth-card';
+
+@include auth-card.auth-page;
+
+.mailpit {
+  margin-bottom: 20px;
+}
+
+.sub {
+  font: var(--mat-sys-title-small);
+  margin: 8px 0 2px;
+}
+
+.small {
+  font-size: 13px;
+  margin: 0 0 12px;
+}

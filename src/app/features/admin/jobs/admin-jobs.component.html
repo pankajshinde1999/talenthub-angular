@@ -1,0 +1,92 @@
+<app-page-header title="Jobs" subtitle="Moderate job posts across all companies." />
+
+<div class="toolbar">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Status</mat-label>
+    <mat-select [value]="status()" (selectionChange)="setStatus($event.value)">
+      <mat-option value="">All</mat-option>
+      <mat-option value="OPEN">Open</mat-option>
+      <mat-option value="PAUSED">Paused</mat-option>
+      <mat-option value="DRAFT">Draft</mat-option>
+      <mat-option value="CLOSED">Closed</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic" class="search">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Search by title</mat-label>
+    <input matInput [formControl]="searchCtrl" />
+  </mat-form-field>
+</div>
+
+@if (jobs.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (jobs.error()) {
+  <app-empty-state icon="error_outline" message="Could not load jobs">
+    <button mat-stroked-button (click)="jobs.reload()">Retry</button>
+  </app-empty-state>
+} @else if (jobs.hasValue()) {
+  @let res = jobs.value();
+  @if (!res.data.length) {
+    <app-empty-state icon="work_off" message="No jobs match these filters" />
+  } @else {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="res.data">
+        <ng-container matColumnDef="job">
+          <th mat-header-cell *matHeaderCellDef>Job</th>
+          <td mat-cell *matCellDef="let j">
+            @if (j.status !== 'DRAFT') {
+              <a [routerLink]="['/jobs', j.slug]" target="_blank" class="strong">{{ j.title }}</a>
+            } @else {
+              <span class="strong">{{ j.title }}</span>
+            }
+            <div class="sub">{{ j.city ?? '—' }}</div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="company">
+          <th mat-header-cell *matHeaderCellDef>Company</th>
+          <td mat-cell *matCellDef="let j">
+            {{ j.company?.name ?? '—' }}
+            @if (j.company && !j.company.isVerified) {
+              <div class="sub">unverified</div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let j"><span class="pill" [attr.data-tone]="tones[j.status]">{{ j.status | enumLabel }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="applicants">
+          <th mat-header-cell *matHeaderCellDef>Applicants / views</th>
+          <td mat-cell *matCellDef="let j">{{ j.applicationsCount }} / {{ j.viewsCount }}</td>
+        </ng-container>
+        <ng-container matColumnDef="created">
+          <th mat-header-cell *matHeaderCellDef>Created</th>
+          <td mat-cell *matCellDef="let j">{{ j.createdAt | istDate }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+          <td mat-cell *matCellDef="let j" class="actions">
+            @if (j.status !== 'CLOSED') {
+              @if (closingId() === j.id) {
+                <mat-form-field subscriptSizing="dynamic" class="reason">
+                  <mat-label>Reason (sent to recruiter)</mat-label>
+                  <input matInput [formControl]="reasonCtrl" maxlength="300" />
+                </mat-form-field>
+                <button mat-button class="danger" (click)="confirmClose(j)">Close job</button>
+                <button mat-button (click)="closingId.set(null)">Cancel</button>
+              } @else {
+                <button mat-button class="danger" (click)="startClose(j)">Close…</button>
+              }
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    @if (res.meta && res.meta.totalPages > 1) {
+      <mat-paginator [length]="res.meta.total" [pageSize]="res.meta.limit" [pageIndex]="res.meta.page - 1" [hidePageSize]="true" (page)="onPage($event)" />
+    }
+  }
+}

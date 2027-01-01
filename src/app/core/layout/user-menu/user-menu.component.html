@@ -1,0 +1,19 @@
+@if (auth.user(); as user) {
+  <button mat-button [matMenuTriggerFor]="menu" class="trigger" aria-label="Account menu">
+    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+    <span class="name">{{ user.fullName }}</span>
+    <mat-icon iconPositionEnd>expand_more</mat-icon>
+  </button>
+  <mat-menu #menu="matMenu" xPosition="before">
+    <div class="who">
+      <strong>{{ user.fullName }}</strong>
+      <span class="text-muted">{{ user.email }}</span>
+      <span class="role">{{ roleLabel() }}</span>
+    </div>
+    <mat-divider />
+    <a mat-menu-item [routerLink]="auth.homeUrl()"><mat-icon>dashboard</mat-icon>Dashboard</a>
+    <a mat-menu-item routerLink="/account/change-password"><mat-icon>lock_reset</mat-icon>Change password</a>
+    <mat-divider />
+    <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon>Sign out</button>
+  </mat-menu>
+}

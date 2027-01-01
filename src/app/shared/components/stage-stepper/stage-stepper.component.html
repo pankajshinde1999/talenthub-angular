@@ -1,0 +1,16 @@
+<ol class="stepper" [attr.aria-label]="'Application stage: ' + (stage() | enumLabel)">
+  @for (s of flow; track s; let i = $index) {
+    <li [attr.data-state]="state(i)" [attr.data-ended]="ended() ? stage() : null">
+      <span class="dot" aria-hidden="true">
+        @switch (state(i)) {
+          @case ('done') { <mat-icon>check</mat-icon> }
+          @case ('stopped') { <mat-icon>{{ stage() === 'REJECTED' ? 'close' : 'undo' }}</mat-icon> }
+          @default { {{ i + 1 }} }
+        }
+      </span>
+      <span class="label">
+        {{ state(i) === 'stopped' ? (stage() | enumLabel) : (s | enumLabel) }}
+      </span>
+    </li>
+  }
+</ol>

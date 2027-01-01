@@ -1,0 +1,26 @@
+<mat-card appearance="outlined" class="card">
+  <mat-card-content class="center">
+    @switch (state()) {
+      @case ('loading') {
+        <mat-spinner diameter="40" class="spinner" />
+        <p class="lead">Verifying your email…</p>
+      }
+      @case ('ok') {
+        <mat-icon class="state-icon" aria-hidden="true">verified</mat-icon>
+        <h1>Email verified 🎉</h1>
+        <p class="lead">Your account is active. You can now sign in.</p>
+        @if (auth.isAuthenticated()) {
+          <a mat-flat-button [routerLink]="auth.homeUrl()">Go to dashboard</a>
+        } @else {
+          <a mat-flat-button routerLink="/login">Sign in</a>
+        }
+      }
+      @case ('expired') {
+        <mat-icon class="state-icon error" aria-hidden="true">link_off</mat-icon>
+        <h1>This link is invalid or expired</h1>
+        <p class="lead">Verification links are valid for a limited time and can be used once.</p>
+        <app-resend-verification />
+      }
+    }
+  </mat-card-content>
+</mat-card>

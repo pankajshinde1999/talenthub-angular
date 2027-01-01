@@ -1,0 +1,5 @@
+@if (src() && !failed()) {
+  <img [ngSrc]="src()!" [width]="size()" [height]="size()" [alt]="name() + ' logo'" (error)="failed.set(true)" />
+} @else {
+  <span class="initials" aria-hidden="true">{{ initials() }}</span>
+}

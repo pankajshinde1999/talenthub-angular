@@ -1,0 +1,181 @@
+<mat-card appearance="outlined" class="card wide">
+  <mat-card-content>
+    <h1>Create your account</h1>
+    <p class="lead">Find your next role, or hire your next teammate.</p>
+
+    @if (error()) {
+      <div class="form-error" role="alert">{{ error() }}</div>
+    }
+
+    <mat-tab-group [selectedIndex]="selectedIndex()" (selectedIndexChange)="onTabChange($event)" mat-stretch-tabs>
+      <!-- ── Candidate ─────────────────────────────────────────── -->
+      <mat-tab label="I'm looking for a job">
+        <form [formGroup]="candidate" (ngSubmit)="submit()" novalidate class="tab-form">
+          <mat-form-field>
+            <mat-label>Full name</mat-label>
+            <input matInput formControlName="fullName" autocomplete="name" />
+            @if (candidate.controls.fullName.invalid) {
+              <mat-error>Enter your name (2–100 characters)</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="form-row">
+            <mat-form-field>
+              <mat-label>Email</mat-label>
+              <input matInput formControlName="email" type="email" autocomplete="email" />
+              @if (candidate.controls.email.hasError('server')) {
+                <mat-error>{{ candidate.controls.email.getError('server') }}</mat-error>
+              } @else if (candidate.controls.email.invalid) {
+                <mat-error>Enter a valid email</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Mobile (optional)</mat-label>
+              <input matInput formControlName="phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" />
+              @if (candidate.controls.phone.invalid) {
+                <mat-error>10-digit Indian mobile starting 6–9</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field>
+              <mat-label>Password</mat-label>
+              <input matInput formControlName="password" type="password" autocomplete="new-password" />
+              @if (candidate.controls.password.hasError('passwordStrength')) {
+                <mat-error>Needs {{ candidate.controls.password.getError('passwordStrength').missing.join(', ') }}</mat-error>
+              } @else if (candidate.controls.password.invalid) {
+                <mat-error>Password is required</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Confirm password</mat-label>
+              <input matInput formControlName="confirmPassword" type="password" autocomplete="new-password" />
+              @if (candidate.controls.confirmPassword.hasError('mismatch')) {
+                <mat-error>Passwords do not match</mat-error>
+              } @else if (candidate.controls.confirmPassword.invalid) {
+                <mat-error>Please confirm your password</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          <app-password-strength [value]="candidatePassword()" />
+
+          <button mat-flat-button class="submit" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Creating account…' : 'Create candidate account' }}
+          </button>
+        </form>
+      </mat-tab>
+
+      <!-- ── Recruiter ─────────────────────────────────────────── -->
+      <mat-tab label="I'm hiring">
+        <form [formGroup]="recruiter" (ngSubmit)="submit()" novalidate class="tab-form">
+          <h2 class="section">About you</h2>
+          <div class="form-row">
+            <mat-form-field>
+              <mat-label>Full name</mat-label>
+              <input matInput formControlName="fullName" autocomplete="name" />
+              @if (recruiter.controls.fullName.invalid) {
+                <mat-error>Enter your name (2–100 characters)</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Work email</mat-label>
+              <input matInput formControlName="email" type="email" autocomplete="email" />
+              @if (recruiter.controls.email.hasError('server')) {
+                <mat-error>{{ recruiter.controls.email.getError('server') }}</mat-error>
+              } @else if (recruiter.controls.email.invalid) {
+                <mat-error>Enter a valid email</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          <div class="form-row">
+            <mat-form-field>
+              <mat-label>Password</mat-label>
+              <input matInput formControlName="password" type="password" autocomplete="new-password" />
+              @if (recruiter.controls.password.hasError('passwordStrength')) {
+                <mat-error>Needs {{ recruiter.controls.password.getError('passwordStrength').missing.join(', ') }}</mat-error>
+              } @else if (recruiter.controls.password.invalid) {
+                <mat-error>Password is required</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Confirm password</mat-label>
+              <input matInput formControlName="confirmPassword" type="password" autocomplete="new-password" />
+              @if (recruiter.controls.confirmPassword.hasError('mismatch')) {
+                <mat-error>Passwords do not match</mat-error>
+              } @else if (recruiter.controls.confirmPassword.invalid) {
+                <mat-error>Please confirm your password</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          <app-password-strength [value]="recruiterPassword()" />
+
+          <h2 class="section">Your company</h2>
+          <div formGroupName="company">
+            <div class="form-row">
+              <mat-form-field>
+                <mat-label>Company name</mat-label>
+                <input matInput formControlName="name" autocomplete="organization" />
+                @if (recruiter.controls.company.controls.name.invalid) {
+                  <mat-error>Company name is required</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Website (optional)</mat-label>
+                <input matInput formControlName="website" type="url" placeholder="https://" />
+                @if (recruiter.controls.company.controls.website.invalid) {
+                  <mat-error>Enter a full URL starting with http(s)://</mat-error>
+                }
+              </mat-form-field>
+            </div>
+            <div class="form-row">
+              <mat-form-field>
+                <mat-label>Industry</mat-label>
+                <mat-select formControlName="industry">
+                  @for (i of industries; track i) {
+                    <mat-option [value]="i">{{ i }}</mat-option>
+                  }
+                </mat-select>
+                @if (recruiter.controls.company.controls.industry.invalid) {
+                  <mat-error>Select an industry</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Company size</mat-label>
+                <mat-select formControlName="size">
+                  @for (s of sizes; track s) {
+                    <mat-option [value]="s">{{ s }} employees</mat-option>
+                  }
+                </mat-select>
+                @if (recruiter.controls.company.controls.size.invalid) {
+                  <mat-error>Select a size</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>City</mat-label>
+                <input matInput formControlName="city" [matAutocomplete]="cityAuto" autocomplete="off" />
+                <mat-autocomplete #cityAuto="matAutocomplete">
+                  @for (c of cityOptions(); track c.name) {
+                    <mat-option [value]="c.name">{{ c.name }}, {{ c.state }}</mat-option>
+                  }
+                </mat-autocomplete>
+                @if (recruiter.controls.company.controls.city.invalid) {
+                  <mat-error>City is required</mat-error>
+                }
+              </mat-form-field>
+            </div>
+          </div>
+          <p class="text-muted hint">New companies are reviewed by an admin before they are marked as verified.</p>
+
+          <button mat-flat-button class="submit" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Creating account…' : 'Create recruiter account' }}
+          </button>
+        </form>
+      </mat-tab>
+    </mat-tab-group>
+
+    <div class="links">
+      <span>Already have an account? <a routerLink="/login">Sign in</a></span>
+    </div>
+  </mat-card-content>
+</mat-card>

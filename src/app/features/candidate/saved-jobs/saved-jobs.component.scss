@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.saved-at {
+  font-size: 12px;
+  padding-left: 4px;
+}
+
+mat-paginator {
+  margin-top: 16px;
+  background: transparent;
+}

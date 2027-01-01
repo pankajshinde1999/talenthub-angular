@@ -1,0 +1,42 @@
+<h2 mat-dialog-title>Apply for {{ data.title }}</h2>
+<mat-dialog-content>
+  <p class="text-muted at">{{ data.companyName }}</p>
+
+  @if (resume.isLoading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (resume.value(); as r) {
+    <div class="resume">
+      <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+      <div>
+        <strong>{{ r.originalName }}</strong>
+        <span class="text-muted">{{ r.sizeBytes | fileSize }} · uploaded {{ r.uploadedAt | istDate }}</span>
+      </div>
+      <a mat-button routerLink="/candidate/profile" mat-dialog-close>Update résumé</a>
+    </div>
+    <p class="hint text-muted">This résumé is attached to your application as it is now — later changes won't affect it.</p>
+  } @else {
+    <div class="form-error" role="alert">
+      You need a résumé on your profile before applying.
+      <a routerLink="/candidate/profile" mat-dialog-close>Upload your résumé</a>
+    </div>
+  }
+
+  <mat-form-field class="full-width">
+    <mat-label>Cover letter (optional)</mat-label>
+    <textarea matInput [formControl]="coverLetter" rows="8" [attr.maxlength]="max"></textarea>
+    <mat-hint align="end" [class.limit]="length().length > max - 100">{{ length().length }}/{{ max }}</mat-hint>
+    @if (coverLetter.invalid) {
+      <mat-error>At most {{ max }} characters</mat-error>
+    }
+  </mat-form-field>
+
+  @if (error()) {
+    <div class="form-error" role="alert">{{ error() }}</div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="sending()">Cancel</button>
+  <button mat-flat-button (click)="submit()" [disabled]="sending() || !resume.value() || coverLetter.invalid">
+    {{ sending() ? 'Submitting…' : 'Submit application' }}
+  </button>
+</mat-dialog-actions>

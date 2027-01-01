@@ -1,0 +1,12 @@
+@use 'auth-card';
+
+@include auth-card.auth-page;
+
+.spinner {
+  margin: 16px auto;
+}
+
+app-resend-verification {
+  display: block;
+  text-align: left;
+}

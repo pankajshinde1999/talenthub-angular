@@ -1,0 +1,8 @@
+<ul class="chips" aria-label="Skills">
+  @for (s of visible(); track s) {
+    <li [class.match]="highlighted().has(s)">{{ s }}</li>
+  }
+  @if (rest() > 0) {
+    <li class="more">+{{ rest() }}</li>
+  }
+</ul>

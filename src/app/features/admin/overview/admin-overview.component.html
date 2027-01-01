@@ -1,0 +1,68 @@
+<app-page-header title="Platform overview" subtitle="Live figures across all companies (dates in IST)." />
+
+@if (overview.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (overview.error()) {
+  <app-empty-state icon="error_outline" message="Could not load the overview">
+    <button mat-stroked-button (click)="overview.reload()">Retry</button>
+  </app-empty-state>
+} @else if (overview.value(); as o) {
+  <div class="tiles">
+    <div class="tile">
+      <span class="label">Open jobs</span>
+      <strong>{{ o.jobsByStatus.OPEN }}</strong>
+      <span class="sub">{{ o.jobsByStatus.DRAFT + o.jobsByStatus.PAUSED + o.jobsByStatus.CLOSED }} not live</span>
+    </div>
+    <div class="tile">
+      <span class="label">Applications · 30 days</span>
+      <strong>{{ o.applicationsLast30Days }}</strong>
+    </div>
+    <a class="tile" routerLink="/admin/companies">
+      <span class="label">Companies</span>
+      <strong>{{ o.companies.verified + o.companies.unverified }}</strong>
+      <span class="sub">
+        @if (o.companies.unverified) {
+          <mat-icon inline aria-hidden="true">hourglass_top</mat-icon> {{ o.companies.unverified }} awaiting verification
+        } @else {
+          all verified
+        }
+      </span>
+    </a>
+    <a class="tile" routerLink="/admin/users">
+      <span class="label">Users</span>
+      <strong>{{ totalUsers() }}</strong>
+      <span class="sub">{{ o.usersByRole.CANDIDATE }} candidates · {{ o.usersByRole.RECRUITER }} recruiters</span>
+    </a>
+    <a class="tile" routerLink="/admin/emails" [class.alert]="o.emails.FAILED > 0">
+      <span class="label">Email outbox</span>
+      <strong>{{ o.emails.PENDING }}</strong>
+      <span class="sub">
+        pending ·
+        @if (o.emails.FAILED) {
+          <mat-icon inline aria-hidden="true">error</mat-icon> {{ o.emails.FAILED }} failed
+        } @else {
+          0 failed
+        }
+      </span>
+    </a>
+  </div>
+
+  <mat-card appearance="outlined" class="wide">
+    <mat-card-content>
+      <app-bar-chart title="Applications per day — last 30 days" [data]="perDay()" orientation="vertical" [labelEvery]="5" />
+    </mat-card-content>
+  </mat-card>
+
+  <div class="grid">
+    <mat-card appearance="outlined">
+      <mat-card-content><app-bar-chart title="Jobs by status" [data]="jobsByStatus()" /></mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content><app-bar-chart title="Applications by stage" [data]="stages()" /></mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content><app-bar-chart title="Top skills in open jobs" [data]="skills()" /></mat-card-content>
+    </mat-card>
+  </div>
+}

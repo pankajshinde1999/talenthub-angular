@@ -1,0 +1,169 @@
+:host {
+  display: block;
+  margin: -24px; // use the full shell content area
+}
+
+.container {
+  min-height: calc(100vh - 68px);
+  background: transparent;
+}
+
+.content {
+  padding: 20px 24px;
+}
+
+.drawer {
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  h1 {
+    font: var(--mat-sys-title-large);
+    margin: 0;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 13px;
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 12px;
+}
+
+.search {
+  width: 260px;
+}
+
+.rating {
+  width: 140px;
+}
+
+.hint {
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+
+.board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  align-items: flex-start;
+}
+
+.column {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 250px);
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+  border-top: 3px solid var(--mat-sys-outline-variant);
+
+  &[data-stage='SCREENING'],
+  &[data-stage='INTERVIEW'],
+  &[data-stage='OFFER'] {
+    border-top-color: var(--mat-sys-primary);
+  }
+
+  &[data-stage='HIRED'] {
+    border-top-color: #2e7d32;
+  }
+
+  &[data-stage='REJECTED'] {
+    border-top-color: var(--mat-sys-error);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.count {
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--mat-sys-surface-container-highest);
+}
+
+.cards {
+  flex: 1;
+  min-height: 80px;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empty {
+  margin: 8px 4px;
+  font-size: 13px;
+  color: var(--mat-sys-outline);
+}
+
+.placeholder {
+  min-height: 64px;
+  border: 2px dashed var(--mat-sys-primary);
+  border-radius: 10px;
+  background: var(--mat-sys-primary-container);
+  opacity: 0.6;
+}
+
+.withdrawn {
+  flex: 0 0 220px;
+
+  &.collapsed {
+    flex: 0 0 52px;
+
+    header {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vertical {
+      writing-mode: vertical-rl;
+    }
+  }
+}
+
+// CDK drag visuals
+.cdk-drag-preview {
+  box-shadow: var(--mat-sys-level3);
+  border-radius: 10px;
+}
+
+.cdk-drag-animating,
+.cards.cdk-drop-list-dragging app-applicant-card:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.danger-btn {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
+
+@media (max-width: 899px) {
+  :host {
+    margin: -16px;
+  }
+
+  .content {
+    padding: 16px;
+  }
+}

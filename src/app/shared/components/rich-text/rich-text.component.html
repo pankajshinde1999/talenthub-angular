@@ -1,0 +1,19 @@
+@for (b of blocks(); track $index) {
+  @switch (b.kind) {
+    @case ('h') {
+      <h3>{{ b.text }}</h3>
+    }
+    @case ('ul') {
+      <ul>
+        @for (item of b.items; track $index) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    }
+    @default {
+      <p>{{ b.text }}</p>
+    }
+  }
+} @empty {
+  <p class="text-muted">Nothing to preview yet.</p>
+}

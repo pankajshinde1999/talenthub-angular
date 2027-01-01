@@ -1,0 +1,93 @@
+:host {
+  display: block;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.app {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &[data-stage='REJECTED'],
+  &[data-stage='WITHDRAWN'] {
+    opacity: 0.85;
+  }
+}
+
+.top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.title {
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+}
+
+.stage-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  &[data-stage='HIRED'] {
+    background: #e6f4ea;
+    color: #1e7e34;
+  }
+
+  &[data-stage='REJECTED'] {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+
+  &[data-stage='WITHDRAWN'] {
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-outline);
+  }
+}
+
+.interview {
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.danger {
+  color: var(--mat-sys-error);
+}
+
+mat-paginator {
+  margin-top: 12px;
+  background: transparent;
+}

@@ -1,0 +1,29 @@
+<div class="head">
+  @if (selectable()) {
+    <mat-checkbox
+      [checked]="selected()"
+      (click)="$event.stopPropagation()"
+      (change)="selectToggle.emit($event.checked)"
+      [attr.aria-label]="'Select ' + card().candidate.fullName"
+    />
+  }
+  <span class="name">{{ card().candidate.fullName }}</span>
+  @if (card().hasUpcomingInterview) {
+    <mat-icon class="badge" aria-label="Interview scheduled" title="Interview scheduled">event</mat-icon>
+  }
+</div>
+@if (card().profile.headline) {
+  <p class="headline">{{ card().profile.headline }}</p>
+}
+<div class="meta">
+  @if (card().profile.totalExperienceYears != null) {
+    <span>{{ card().profile.totalExperienceYears }} yrs</span>
+  }
+  @if (card().profile.city) {
+    <span>{{ card().profile.city }}</span>
+  }
+</div>
+<div class="foot">
+  <app-rating-stars [value]="card().rating" />
+  <span class="applied">{{ card().appliedAt | timeAgo }}</span>
+</div>

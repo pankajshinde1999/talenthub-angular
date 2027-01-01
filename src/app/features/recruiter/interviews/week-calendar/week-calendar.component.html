@@ -1,0 +1,50 @@
+<div class="nav">
+  <button type="button" class="nav-btn" (click)="shift(-1)" aria-label="Previous week">‹</button>
+  <button type="button" class="nav-btn today" (click)="today()">Today</button>
+  <button type="button" class="nav-btn" (click)="shift(1)" aria-label="Next week">›</button>
+  <strong class="range">{{ rangeLabel() }}</strong>
+  <span class="tz">All times IST</span>
+</div>
+@if (outsideHours()) {
+  <p class="outside">{{ outsideHours() }} interview(s) this week fall outside 08:00–20:00 and are pinned to the edge.</p>
+}
+
+<div class="grid" role="grid" aria-label="Interview calendar">
+  <div class="corner"></div>
+  @for (d of days(); track d.index) {
+    <div class="day-head" [class.today]="d.isToday" role="columnheader">{{ d.label }}</div>
+  }
+
+  <div class="hours">
+    @for (h of hours; track h) {
+      <div class="hour-label">{{ h < 10 ? '0' + h : h }}:00</div>
+    }
+  </div>
+
+  @for (d of days(); track d.index) {
+    <div class="day-col" [class.today]="d.isToday" role="gridcell">
+      @for (h of hours; track h) {
+        <div class="slot"></div>
+      }
+      @for (p of placed(); track p.iv.id) {
+        @if (p.dayIndex === d.index) {
+          <button
+            type="button"
+            class="event"
+            [attr.data-status]="p.iv.status"
+            [style.top.px]="p.top"
+            [style.height.px]="p.height"
+            [style.left]="'calc(' + (p.lane * 100) / p.lanes + '% + 2px)'"
+            [style.width]="'calc(' + 100 / p.lanes + '% - 4px)'"
+            (click)="selectInterview.emit(p.iv)"
+            [attr.aria-label]="p.startLabel + ' ' + p.iv.candidate.fullName + ' round ' + p.iv.round"
+          >
+            <span class="time">{{ p.startLabel }}</span>
+            <span class="name">{{ p.iv.candidate.fullName }}</span>
+            <span class="job">R{{ p.iv.round }} · {{ p.iv.job.title }}</span>
+          </button>
+        }
+      }
+    </div>
+  }
+</div>

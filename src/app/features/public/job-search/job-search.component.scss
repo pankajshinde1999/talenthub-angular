@@ -1,0 +1,74 @@
+:host {
+  display: block;
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.searchbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  .q {
+    flex: 1;
+  }
+
+  button {
+    height: 56px;
+  }
+}
+
+.near {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 20px;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.radius {
+  width: 180px;
+}
+
+.city {
+  width: 220px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.filters {
+  position: sticky;
+  top: 80px;
+}
+
+.count {
+  margin: 0 0 12px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+mat-paginator {
+  margin-top: 16px;
+  background: transparent;
+}
+
+@media (max-width: 899px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

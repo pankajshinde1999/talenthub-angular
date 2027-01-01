@@ -1,0 +1,90 @@
+<app-page-header [title]="'Welcome back, ' + firstName()" subtitle="Your hiring at a glance.">
+  <a mat-flat-button routerLink="/recruiter/jobs/new"><mat-icon>add</mat-icon> New job</a>
+</app-page-header>
+
+@if (summary.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (summary.error()) {
+  <app-empty-state icon="error_outline" message="Could not load your dashboard">
+    <button mat-stroked-button (click)="summary.reload()">Retry</button>
+  </app-empty-state>
+} @else if (summary.value(); as s) {
+  <div class="tiles">
+    <a class="tile" routerLink="/recruiter/jobs">
+      <span class="label">Open jobs</span>
+      <strong>{{ s.openJobs }}</strong>
+      <span class="sub">{{ s.jobsByStatus.DRAFT }} drafts · {{ s.jobsByStatus.PAUSED }} paused</span>
+    </a>
+    <div class="tile">
+      <span class="label">New applicants</span>
+      <strong>{{ s.newApplicants }}</strong>
+      <span class="sub">waiting in Applied</span>
+    </div>
+    <div class="tile">
+      <span class="label">Applications · 7 days</span>
+      <strong>{{ s.applicationsLast7Days }}</strong>
+      <span class="sub">{{ s.inPipeline }} active in pipelines</span>
+    </div>
+    <a class="tile" routerLink="/recruiter/interviews">
+      <span class="label">Interviews today</span>
+      <strong>{{ s.todaysInterviews.length }}</strong>
+      <span class="sub">IST</span>
+    </a>
+  </div>
+
+  <div class="two">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="card-head">
+          <h2>Today's interviews</h2>
+          <a mat-button routerLink="/recruiter/interviews">Calendar</a>
+        </div>
+        @for (i of s.todaysInterviews; track i.id) {
+          <a class="row" [routerLink]="['/recruiter/applications', i.applicationId]">
+            <span class="time">{{ i.scheduledAt | istDate: 'time' }}</span>
+            <span class="grow">
+              <strong>{{ i.candidate }}</strong>
+              <span class="text-muted"> · {{ i.job }} · R{{ i.round }} · {{ i.mode | enumLabel }}</span>
+            </span>
+            <span class="text-muted small">{{ i.durationMinutes }} min</span>
+          </a>
+        } @empty {
+          <p class="text-muted">No interviews today.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="card-head">
+          <h2>Busiest jobs</h2>
+          <a mat-button routerLink="/recruiter/jobs">All jobs</a>
+        </div>
+        @for (j of s.topJobs; track j.id) {
+          <a class="row" [routerLink]="['/recruiter/jobs', j.id, 'pipeline']">
+            <span class="grow">
+              <strong>{{ j.title }}</strong>
+              <span class="text-muted"> · {{ j.status | enumLabel }}</span>
+            </span>
+            <span class="small"><strong>{{ j.applications }}</strong> applicants</span>
+            @if (j.newApplicants) {
+              <span class="badge">{{ j.newApplicants }} new</span>
+            }
+          </a>
+        } @empty {
+          <p class="text-muted">No open jobs. <a routerLink="/recruiter/jobs/new">Post one</a>.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <h2 class="section">Pipeline analytics</h2>
+  @defer (on viewport) {
+    <app-funnel-panel />
+  } @placeholder {
+    <div class="placeholder"></div>
+  } @loading (minimum 200ms) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+}

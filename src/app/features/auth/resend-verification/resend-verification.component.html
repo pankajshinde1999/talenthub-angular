@@ -1,0 +1,19 @@
+@if (sent()) {
+  <div class="form-success" role="status">If an unverified account exists for that email, a new link is on its way.</div>
+} @else {
+  @if (error()) {
+    <div class="form-error" role="alert">{{ error() }}</div>
+  }
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="resend">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Email</mat-label>
+      <input matInput formControlName="email" type="email" autocomplete="email" />
+      @if (form.controls.email.invalid) {
+        <mat-error>Enter a valid email</mat-error>
+      }
+    </mat-form-field>
+    <button mat-stroked-button type="submit" [disabled]="sending()">
+      {{ sending() ? 'Sending…' : 'Send a new link' }}
+    </button>
+  </form>
+}

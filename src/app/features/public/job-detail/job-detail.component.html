@@ -1,0 +1,112 @@
+<div class="page">
+  @if (job.isLoading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (job.error()) {
+    <app-empty-state icon="work_off" message="This job is not available" hint="It may have been removed or the link is wrong.">
+      <a mat-flat-button routerLink="/jobs">Browse jobs</a>
+    </app-empty-state>
+  } @else if (job.value(); as j) {
+    <a mat-button routerLink="/jobs" class="back"><mat-icon>arrow_back</mat-icon> All jobs</a>
+
+    <mat-card appearance="outlined" class="header">
+      <div class="head">
+        <app-company-logo [name]="j.company.name" [logoUrl]="j.company.logoUrl" [size]="64" />
+        <div class="titles">
+          <h1>{{ j.title }}</h1>
+          <a [routerLink]="['/companies', j.company.slug]" class="company">
+            {{ j.company.name }}
+            @if (j.company.isVerified) {
+              <mat-icon inline class="verified" aria-label="Verified company">verified</mat-icon>
+            }
+          </a>
+          <ul class="meta">
+            <li><mat-icon inline>place</mat-icon>{{ j.location.city }}@if (j.location.state) {, {{ j.location.state }}}</li>
+            <li><mat-icon inline>work_outline</mat-icon>{{ j.experience.min }}–{{ j.experience.max }} years</li>
+            @if (j.salary; as s) {
+              <li><mat-icon inline>payments</mat-icon>{{ s | salaryRange: 'per year' }}</li>
+            }
+            <li><mat-icon inline>groups</mat-icon>{{ j.openings }} opening{{ j.openings === 1 ? '' : 's' }}</li>
+          </ul>
+          <div class="tags">
+            <span class="tag mode">{{ j.workMode | enumLabel }}</span>
+            <span class="tag">{{ j.employmentType | enumLabel }}</span>
+            @if (j.status !== 'OPEN') {
+              <span class="tag closed">{{ j.status | enumLabel }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="actions">
+          @switch (applyState()) {
+            @case ('login') {
+              <button mat-flat-button (click)="loginToApply()">Login to apply</button>
+            }
+            @case ('verify') {
+              <button mat-flat-button disabled>Verify email to apply</button>
+              <a mat-button routerLink="/check-inbox" [queryParams]="{ email: auth.user()?.email }">Resend link</a>
+            }
+            @case ('closed') {
+              <button mat-flat-button disabled>Closed</button>
+            }
+            @case ('applied') {
+              <button mat-flat-button disabled>Applied on {{ j.appliedAt | istDate: 'short' }}</button>
+            }
+            @case ('apply') {
+              <button mat-flat-button (click)="openApply(j)">Apply now</button>
+            }
+          }
+          @if (applyState() !== 'hidden') {
+            <button
+              mat-stroked-button
+              (click)="toggleSave(j)"
+              [attr.aria-pressed]="isSaved()"
+            >
+              <mat-icon>{{ isSaved() ? 'favorite' : 'favorite_border' }}</mat-icon>
+              {{ isSaved() ? 'Saved' : 'Save' }}
+            </button>
+          }
+        </div>
+      </div>
+    </mat-card>
+
+    <div class="body">
+      <mat-card appearance="outlined" class="description">
+        <mat-card-content>
+          <h2>About the role</h2>
+          <app-rich-text [text]="j.description" />
+          <h2>Skills</h2>
+          <app-skill-chips [skills]="j.skills" [max]="20" />
+        </mat-card-content>
+      </mat-card>
+
+      <aside>
+        <mat-card appearance="outlined">
+          <mat-card-content class="facts">
+            @if (j.publishedAt) {
+              <div><span class="text-muted">Posted</span>{{ j.publishedAt | timeAgo }}</div>
+            }
+            @if (j.applicationDeadline) {
+              <div><span class="text-muted">Apply by</span>{{ j.applicationDeadline | istDate }}</div>
+            }
+            @if (j.company.industry) {
+              <div><span class="text-muted">Industry</span>{{ j.company.industry }}</div>
+            }
+            @if (j.company.size) {
+              <div><span class="text-muted">Company size</span>{{ j.company.size }} employees</div>
+            }
+            @if (j.company.website) {
+              <div><span class="text-muted">Website</span><a [href]="j.company.website" target="_blank" rel="noopener nofollow">{{ j.company.website }}</a></div>
+            }
+            <a mat-button [routerLink]="['/companies', j.company.slug]">More jobs at {{ j.company.name }}</a>
+          </mat-card-content>
+        </mat-card>
+      </aside>
+    </div>
+
+    @defer (on viewport) {
+      <app-similar-jobs [slug]="j.slug" />
+    } @placeholder {
+      <div class="similar-placeholder"></div>
+    }
+  }
+</div>

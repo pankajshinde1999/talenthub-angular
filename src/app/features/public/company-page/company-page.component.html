@@ -1,0 +1,60 @@
+<div class="page">
+  @if (company.isLoading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (company.error()) {
+    <app-empty-state icon="domain_disabled" message="Company not found">
+      <a mat-flat-button routerLink="/jobs">Browse jobs</a>
+    </app-empty-state>
+  } @else if (company.value(); as c) {
+    <mat-card appearance="outlined" class="header">
+      <app-company-logo [name]="c.name" [logoUrl]="c.logoUrl" [size]="80" />
+      <div>
+        <h1>
+          {{ c.name }}
+          @if (c.isVerified) {
+            <mat-icon class="verified" aria-label="Verified company">verified</mat-icon>
+          }
+        </h1>
+        <p class="text-muted">
+          {{ c.industry }} · {{ c.size }} employees
+          @if (c.city) {
+            · {{ c.city }}
+          }
+        </p>
+        @if (c.website) {
+          <a [href]="c.website" target="_blank" rel="noopener nofollow">{{ c.website }}</a>
+        }
+      </div>
+    </mat-card>
+
+    @if (c.description) {
+      <mat-card appearance="outlined" class="about">
+        <mat-card-content>
+          <h2>About</h2>
+          <app-rich-text [text]="c.description" />
+          @if (c.locations.length) {
+            <p class="text-muted">
+              <mat-icon inline>place</mat-icon>
+              @for (l of c.locations; track l.city; let last = $last) {
+                {{ l.city }}{{ last ? '' : ', ' }}
+              }
+            </p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+
+    <h2 class="jobs-title">Open jobs ({{ c.openJobs.length }})</h2>
+    <div class="grid">
+      @for (job of c.openJobs; track job.id) {
+        <app-job-card
+          [job]="job"
+          [saved]="saved.isSaved(job.id, job.isSaved)"
+          (saveToggle)="saved.toggle(job.id, saved.isSaved(job.id, job.isSaved))"
+        />
+      } @empty {
+        <app-empty-state icon="work_off" message="No open jobs right now" />
+      }
+    </div>
+  }
+</div>

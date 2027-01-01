@@ -1,0 +1,109 @@
+<div class="page">
+  <form class="searchbar" (submit)="$event.preventDefault(); submitSearch()" role="search">
+    <mat-form-field subscriptSizing="dynamic" class="q">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>Job title, skill or keyword</mat-label>
+      <input matInput [formControl]="q" autocomplete="off" />
+    </mat-form-field>
+    <button mat-flat-button type="submit">Search</button>
+  </form>
+
+  <div class="near">
+    <mat-slide-toggle [checked]="state().near" (change)="toggleNear($event.checked)">
+      <mat-icon inline>near_me</mat-icon> Near me
+    </mat-slide-toggle>
+
+    @if (state().near) {
+      @if (locating()) {
+        <span class="text-muted">Finding your location…</span>
+      } @else if (state().lat != null) {
+        <span class="where">
+          {{ state().city ? 'Around ' + state().city : 'Around your location' }} · within
+          <strong>{{ state().radiusKm }} km</strong>
+        </span>
+        <mat-slider min="5" max="100" step="5" discrete class="radius">
+          <input matSliderThumb #radius [value]="state().radiusKm" (change)="setRadius(+radius.value)" aria-label="Search radius in km" />
+        </mat-slider>
+        <button mat-button type="button" (click)="locate()"><mat-icon>my_location</mat-icon> Update</button>
+      }
+      @if (geoDenied() || state().lat != null) {
+        <mat-form-field subscriptSizing="dynamic" class="city">
+          <mat-label>{{ geoDenied() ? 'Location blocked — pick a city' : 'Or pick a city' }}</mat-label>
+          <mat-select [value]="state().city" (selectionChange)="pickCity($event.value)">
+            @for (c of cities(); track c.name) {
+              <mat-option [value]="c.name">{{ c.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    }
+  </div>
+
+  <div class="layout">
+    @if (isMobile()) {
+      <mat-expansion-panel class="filters-mobile">
+        <mat-expansion-panel-header>
+          <mat-panel-title>Filters @if (filterCount()) { ({{ filterCount() }}) }</mat-panel-title>
+        </mat-expansion-panel-header>
+        <app-job-filters [state]="state()" [topSkills]="topSkills.value() ?? []" (changed)="patch($event)" (cleared)="clearFilters()" />
+      </mat-expansion-panel>
+    } @else {
+      <aside class="filters" aria-label="Filters">
+        <app-job-filters [state]="state()" [topSkills]="topSkills.value() ?? []" (changed)="patch($event)" (cleared)="clearFilters()" />
+      </aside>
+    }
+
+    <section class="results" aria-live="polite">
+      @if (results.isLoading()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+
+      @if (results.error()) {
+        <app-empty-state icon="error_outline" message="Search failed" hint="Please try again in a moment.">
+          <button mat-stroked-button (click)="results.reload()">Retry</button>
+        </app-empty-state>
+      } @else if (results.hasValue()) {
+        @let res = results.value();
+        <p class="count text-muted">
+          {{ res.meta?.total ?? 0 }} job{{ res.meta?.total === 1 ? '' : 's' }}
+          @if (state().q) {
+            for “{{ state().q }}”
+          }
+        </p>
+
+        <div class="list">
+          @for (job of res.data; track job.id) {
+            <app-job-card
+              [job]="job"
+              [highlightSkills]="state().skills"
+              [saved]="saved.isSaved(job.id, job.isSaved)"
+              (saveToggle)="saved.toggle(job.id, saved.isSaved(job.id, job.isSaved))"
+            />
+          } @empty {
+            <app-empty-state
+              icon="search_off"
+              message="No jobs match your search"
+              [hint]="filterCount() || state().near ? 'Try removing some filters or widening the radius.' : 'Try a different keyword.'"
+            >
+              @if (filterCount()) {
+                <button mat-stroked-button (click)="clearFilters()">Clear filters</button>
+              }
+            </app-empty-state>
+          }
+        </div>
+
+        @if (res.meta && res.meta.totalPages > 1) {
+          <mat-paginator
+            [length]="res.meta.total"
+            [pageSize]="res.meta.limit"
+            [pageIndex]="res.meta.page - 1"
+            [hidePageSize]="true"
+            (page)="onPage($event)"
+          />
+        }
+      } @else if (needsPosition() && !locating()) {
+        <app-empty-state icon="location_off" message="We need a location to search near you" hint="Allow location access or pick a city above." />
+      }
+    </section>
+  </div>
+</div>

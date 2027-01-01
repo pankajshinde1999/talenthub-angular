@@ -1,0 +1,60 @@
+<app-page-header title="Interviews" subtitle="All times are shown in India Standard Time (IST)." />
+
+@if (interviews.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (interviews.error()) {
+  <app-empty-state icon="error_outline" message="Could not load interviews">
+    <button mat-stroked-button (click)="interviews.reload()">Retry</button>
+  </app-empty-state>
+} @else if (interviews.hasValue()) {
+  <h2>Upcoming</h2>
+  <div class="list">
+    @for (i of upcoming(); track i.id) {
+      <mat-card appearance="outlined" class="iv">
+        <div class="when">
+          <span class="date">{{ i.scheduledAt | istDate: 'short' }}</span>
+          <span class="time">{{ i.scheduledAt | istDate: 'time' }}</span>
+        </div>
+        <div class="body">
+          <a class="title" [routerLink]="['/jobs', i.job.slug]">{{ i.job.title }}</a>
+          <span class="text-muted">
+            @if (i.company) {
+              {{ i.company.name }} ·
+            }
+            Round {{ i.round }} · {{ i.mode | enumLabel }} · {{ i.durationMinutes }} min · starts {{ i.scheduledAt | timeAgo }}
+          </span>
+          <span class="text-muted small">With {{ names(i) }}</span>
+          @if (i.mode === 'ONLINE' && i.meetingLink) {
+            <a class="link" [href]="i.meetingLink" target="_blank" rel="noopener"><mat-icon inline>videocam</mat-icon> Join meeting</a>
+          } @else if (i.location) {
+            <span class="small"><mat-icon inline>place</mat-icon> {{ i.location }}</span>
+          }
+        </div>
+        <button mat-stroked-button (click)="addToCalendar(i)"><mat-icon>event</mat-icon> Add to calendar</button>
+      </mat-card>
+    } @empty {
+      <app-empty-state icon="event_available" message="No upcoming interviews" hint="When a company schedules one, it shows up here and in your email." />
+    }
+  </div>
+
+  @if (past().length) {
+    <h2>Past & cancelled</h2>
+    <div class="list">
+      @for (i of past(); track i.id) {
+        <mat-card appearance="outlined" class="iv past">
+          <div class="when">
+            <span class="date">{{ i.scheduledAt | istDate: 'short' }}</span>
+            <span class="time">{{ i.scheduledAt | istDate: 'time' }}</span>
+          </div>
+          <div class="body">
+            <span class="title">{{ i.job.title }}</span>
+            <span class="text-muted">Round {{ i.round }} · {{ i.mode | enumLabel }}</span>
+          </div>
+          <span class="status" [attr.data-status]="i.status">{{ i.status | enumLabel }}</span>
+        </mat-card>
+      }
+    </div>
+  }
+}

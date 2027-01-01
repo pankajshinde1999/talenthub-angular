@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  line-height: 1.6;
+}
+
+p {
+  white-space: pre-line;
+  margin: 0 0 12px;
+}
+
+h3 {
+  font: var(--mat-sys-title-medium);
+  margin: 16px 0 8px;
+}
+
+ul {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}

@@ -1,0 +1,124 @@
+<app-page-header title="Jobs" subtitle="Create, publish and manage your company's job posts.">
+  <a mat-flat-button routerLink="/recruiter/jobs/new"><mat-icon>add</mat-icon> New job</a>
+</app-page-header>
+
+<div class="toolbar">
+  <mat-chip-listbox aria-label="Filter by status" [hideSingleSelectionIndicator]="true">
+    @for (t of tabs; track t) {
+      <mat-chip-option [selected]="status() === t" (selectionChange)="$event.selected && selectTab(t)">
+        {{ t === 'ALL' ? 'All' : (t | enumLabel) }}
+        @if (count(t) !== null) {
+          <span class="count">{{ count(t) }}</span>
+        }
+      </mat-chip-option>
+    }
+  </mat-chip-listbox>
+  <mat-form-field subscriptSizing="dynamic" class="search">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Search by title</mat-label>
+    <input matInput [formControl]="searchCtrl" />
+  </mat-form-field>
+</div>
+
+@if (jobs.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (jobs.error()) {
+  <app-empty-state icon="error_outline" message="Could not load jobs">
+    <button mat-stroked-button (click)="jobs.reload()">Retry</button>
+  </app-empty-state>
+} @else if (jobs.hasValue()) {
+  @let res = jobs.value();
+  @if (res.items.length === 0) {
+    <app-empty-state
+      icon="work_outline"
+      [message]="status() === 'ALL' && !search() ? 'No jobs yet' : 'No jobs match this filter'"
+      hint="Create a draft, then publish it when it's ready."
+    >
+      <a mat-flat-button routerLink="/recruiter/jobs/new">Create a job</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="res.items" class="mat-elevation-z0">
+        <ng-container matColumnDef="title">
+          <th mat-header-cell *matHeaderCellDef>Title</th>
+          <td mat-cell *matCellDef="let j">
+            <a [routerLink]="['/recruiter/jobs', j.id, 'edit']" class="title">{{ j.title }}</a>
+            <div class="sub text-muted">{{ j.location.city }} · {{ j.workMode | enumLabel }} · {{ j.employmentType | enumLabel }}</div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let j">
+            <span class="status" [attr.data-status]="j.status">{{ j.status | enumLabel }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="applicants">
+          <th mat-header-cell *matHeaderCellDef>Applicants</th>
+          <td mat-cell *matCellDef="let j">
+            @if (j.status !== 'DRAFT') {
+              <a [routerLink]="['/recruiter/jobs', j.id, 'pipeline']" [attr.aria-label]="'Open pipeline: ' + j.applicationsCount + ' applicants'">{{ j.applicationsCount }}</a>
+            } @else {
+              {{ j.applicationsCount }}
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="views">
+          <th mat-header-cell *matHeaderCellDef>Views</th>
+          <td mat-cell *matCellDef="let j">{{ j.viewsCount }}</td>
+        </ng-container>
+        <ng-container matColumnDef="published">
+          <th mat-header-cell *matHeaderCellDef>Published</th>
+          <td mat-cell *matCellDef="let j">{{ j.publishedAt ? (j.publishedAt | istDate) : '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="deadline">
+          <th mat-header-cell *matHeaderCellDef>Deadline</th>
+          <td mat-cell *matCellDef="let j">{{ j.applicationDeadline ? (j.applicationDeadline | istDate) : '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+          <td mat-cell *matCellDef="let j" class="actions">
+            <button mat-icon-button [matMenuTriggerFor]="menu" [disabled]="busyId() === j.id" [attr.aria-label]="'Actions for ' + j.title">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu" xPosition="before">
+              @if (j.status !== 'DRAFT') {
+                <a mat-menu-item [routerLink]="['/recruiter/jobs', j.id, 'pipeline']"><mat-icon>view_kanban</mat-icon>Pipeline</a>
+              }
+              <a mat-menu-item [routerLink]="['/recruiter/jobs', j.id, 'edit']"><mat-icon>edit</mat-icon>Edit</a>
+              @if (j.status !== 'DRAFT') {
+                <a mat-menu-item [routerLink]="['/jobs', j.slug]" target="_blank"><mat-icon>open_in_new</mat-icon>View public page</a>
+              }
+              @if (j.status === 'DRAFT' || j.status === 'PAUSED') {
+                <button mat-menu-item (click)="run(j, 'publish')">
+                  <mat-icon>publish</mat-icon>{{ j.status === 'DRAFT' ? 'Publish' : 'Resume' }}
+                </button>
+              }
+              @if (j.status === 'OPEN') {
+                <button mat-menu-item (click)="run(j, 'pause')"><mat-icon>pause</mat-icon>Pause</button>
+              }
+              <button mat-menu-item (click)="run(j, 'duplicate')"><mat-icon>content_copy</mat-icon>Duplicate</button>
+              @if (j.status !== 'CLOSED') {
+                <button mat-menu-item (click)="run(j, 'close')" class="danger"><mat-icon>block</mat-icon>Close</button>
+              }
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+
+    @if (res.meta && res.meta.totalPages > 1) {
+      <mat-paginator
+        [length]="res.meta.total"
+        [pageSize]="res.meta.limit"
+        [pageIndex]="res.meta.page - 1"
+        [hidePageSize]="true"
+        (page)="onPage($event)"
+      />
+    }
+  }
+}

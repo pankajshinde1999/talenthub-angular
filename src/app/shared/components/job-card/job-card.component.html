@@ -1,0 +1,52 @@
+<mat-card appearance="outlined" class="job">
+  <div class="top">
+    <app-company-logo [name]="job().company.name" [logoUrl]="job().company.logoUrl" />
+    <div class="titles">
+      <a class="title" [routerLink]="['/jobs', job().slug]">{{ job().title }}</a>
+      <a class="company" [routerLink]="['/companies', job().company.slug]">
+        {{ job().company.name }}
+        @if (job().company.isVerified) {
+          <mat-icon class="verified" aria-label="Verified company" inline>verified</mat-icon>
+        }
+      </a>
+    </div>
+    @if (showSave()) {
+      <button
+        mat-icon-button
+        class="save"
+        [class.on]="saved()"
+        (click)="saveToggle.emit()"
+        [attr.aria-pressed]="saved()"
+        [attr.aria-label]="saved() ? 'Remove from saved jobs' : 'Save job'"
+      >
+        <mat-icon>{{ saved() ? 'favorite' : 'favorite_border' }}</mat-icon>
+      </button>
+    }
+  </div>
+
+  <ul class="meta">
+    <li><mat-icon inline aria-hidden="true">place</mat-icon>{{ job().location.city }}
+      @if (job().distanceMeters != null) {
+        <span class="distance">· {{ job().distanceMeters | distance }} away</span>
+      }
+    </li>
+    <li><mat-icon inline aria-hidden="true">work_outline</mat-icon>{{ job().experience.min }}–{{ job().experience.max }} yrs</li>
+    @if (job().salary; as s) {
+      <li><mat-icon inline aria-hidden="true">payments</mat-icon>{{ s | salaryRange: 'p.a.' }}</li>
+    }
+  </ul>
+
+  <div class="tags">
+    <span class="tag mode">{{ job().workMode | enumLabel }}</span>
+    <span class="tag">{{ job().employmentType | enumLabel }}</span>
+    @if (job().status !== 'OPEN') {
+      <span class="tag closed">{{ job().status | enumLabel }}</span>
+    }
+  </div>
+
+  <app-skill-chips [skills]="job().skills" [max]="5" [highlight]="highlightSkills()" />
+
+  @if (job().publishedAt) {
+    <p class="posted text-muted">Posted {{ job().publishedAt | timeAgo }}</p>
+  }
+</mat-card>

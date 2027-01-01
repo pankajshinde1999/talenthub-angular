@@ -1,0 +1,35 @@
+<app-page-header title="Saved jobs" subtitle="Jobs you bookmarked — apply before the deadline." />
+
+@if (jobs.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (jobs.error()) {
+  <app-empty-state icon="error_outline" message="Could not load saved jobs">
+    <button mat-stroked-button (click)="jobs.reload()">Retry</button>
+  </app-empty-state>
+} @else if (jobs.hasValue()) {
+  @let res = jobs.value();
+  <div class="grid">
+    @for (job of res.data; track job.id) {
+      <div class="item">
+        <app-job-card [job]="job" [saved]="true" (saveToggle)="unsave(job.id)" />
+        <span class="saved-at text-muted">Saved {{ job.savedAt | timeAgo }}</span>
+      </div>
+    } @empty {
+      <app-empty-state icon="favorite_border" message="No saved jobs yet" hint="Tap the heart on any job to keep it here.">
+        <a mat-flat-button routerLink="/jobs">Find jobs</a>
+      </app-empty-state>
+    }
+  </div>
+
+  @if (res.meta && res.meta.totalPages > 1) {
+    <mat-paginator
+      [length]="res.meta.total"
+      [pageSize]="res.meta.limit"
+      [pageIndex]="res.meta.page - 1"
+      [hidePageSize]="true"
+      (page)="onPage($event)"
+    />
+  }
+}

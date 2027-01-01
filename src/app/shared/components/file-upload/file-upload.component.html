@@ -1,0 +1,20 @@
+<div
+  class="drop"
+  [class.dragging]="dragging()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="dragging.set(false)"
+  (drop)="onDrop($event)"
+>
+  <mat-icon aria-hidden="true">upload_file</mat-icon>
+  <span class="text-muted">Drag & drop a {{ label() }} file here, or</span>
+  <button mat-stroked-button type="button" (click)="picker.click()" [disabled]="disabled() || progress() !== null">
+    {{ buttonText() }}
+  </button>
+  <input #picker type="file" hidden [attr.accept]="accept().join(',')" (change)="onInput($event)" />
+</div>
+@if (progress() !== null) {
+  <mat-progress-bar mode="determinate" [value]="progress()" aria-label="Upload progress" />
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

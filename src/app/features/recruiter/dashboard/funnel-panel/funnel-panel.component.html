@@ -1,0 +1,42 @@
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <div class="filter">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Funnel for</mat-label>
+        <mat-select [value]="jobId()" (selectionChange)="jobId.set($event.value)">
+          <mat-option value="">All jobs</mat-option>
+          @for (j of jobs.value() ?? []; track j.id) {
+            <mat-option [value]="j.id">{{ j.title }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <app-bar-chart title="Candidates who reached each stage" [data]="bars()" unit="" />
+    <p class="foot text-muted">
+      {{ funnel.value()?.total ?? 0 }} applicants · {{ rejected() }} rejected · {{ withdrawn() }} withdrawn
+    </p>
+  </mat-card-content>
+</mat-card>
+
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <h3>Time to hire</h3>
+    @if (tth.value(); as t) {
+      @if (t.hires) {
+        <p class="hero"><strong>{{ t.overallAvgDays }}</strong> days on average · {{ t.hires }} hire{{ t.hires === 1 ? '' : 's' }}</p>
+        <table class="table">
+          <thead>
+            <tr><th scope="col">Job</th><th scope="col" class="num">Hires</th><th scope="col" class="num">Avg days</th></tr>
+          </thead>
+          <tbody>
+            @for (r of t.perJob; track r.jobId) {
+              <tr><td>{{ r.title }}</td><td class="num">{{ r.hires }}</td><td class="num">{{ r.avgDays }}</td></tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="text-muted">No hires yet — this fills in as candidates reach Hired.</p>
+      }
+    }
+  </mat-card-content>
+</mat-card>

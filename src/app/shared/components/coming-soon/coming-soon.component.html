@@ -1,0 +1,12 @@
+<app-page-header [title]="title()" />
+<mat-card appearance="outlined" class="soon">
+  <mat-card-content>
+    <mat-icon aria-hidden="true">construction</mat-icon>
+    <div>
+      <p class="headline">This screen is planned for Phase {{ phase() ?? '—' }}.</p>
+      @if (description()) {
+        <p class="text-muted">{{ description() }}</p>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,96 @@
+<app-page-header title="Users" subtitle="Candidates, recruiters and admins." />
+
+<div class="toolbar">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Role</mat-label>
+    <mat-select [value]="role()" (selectionChange)="setRole($event.value)">
+      <mat-option value="">All roles</mat-option>
+      <mat-option value="CANDIDATE">Candidates</mat-option>
+      <mat-option value="RECRUITER">Recruiters</mat-option>
+      <mat-option value="ADMIN">Admins</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Status</mat-label>
+    <mat-select [value]="active()" (selectionChange)="setActiveFilter($event.value)">
+      <mat-option value="">Any</mat-option>
+      <mat-option value="true">Active</mat-option>
+      <mat-option value="false">Deactivated</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic" class="search">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Name or email</mat-label>
+    <input matInput [formControl]="searchCtrl" />
+  </mat-form-field>
+</div>
+
+@if (users.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (users.error()) {
+  <app-empty-state icon="error_outline" message="Could not load users">
+    <button mat-stroked-button (click)="users.reload()">Retry</button>
+  </app-empty-state>
+} @else if (users.hasValue()) {
+  @let res = users.value();
+  @if (!res.data.length) {
+    <app-empty-state icon="group_off" message="No users match these filters" />
+  } @else {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="res.data">
+        <ng-container matColumnDef="user">
+          <th mat-header-cell *matHeaderCellDef>User</th>
+          <td mat-cell *matCellDef="let u">
+            <span class="strong">{{ u.fullName }}</span>
+            <div class="sub">{{ u.email }}</div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="role">
+          <th mat-header-cell *matHeaderCellDef>Role</th>
+          <td mat-cell *matCellDef="let u">{{ u.roles[0] | enumLabel }}</td>
+        </ng-container>
+        <ng-container matColumnDef="company">
+          <th mat-header-cell *matHeaderCellDef>Company</th>
+          <td mat-cell *matCellDef="let u">{{ u.company?.name ?? '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="verified">
+          <th mat-header-cell *matHeaderCellDef>Email</th>
+          <td mat-cell *matCellDef="let u">
+            <span class="pill" [attr.data-tone]="u.emailVerified ? 'ok' : 'warn'">{{ u.emailVerified ? 'Verified' : 'Unverified' }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="lastLogin">
+          <th mat-header-cell *matHeaderCellDef>Last login</th>
+          <td mat-cell *matCellDef="let u">
+            {{ u.lastLoginAt ? (u.lastLoginAt | timeAgo) : 'never' }}
+            <div class="sub">joined {{ u.createdAt | istDate }}</div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let u">
+            <span class="pill" [attr.data-tone]="u.isActive ? 'ok' : 'error'">{{ u.isActive ? 'Active' : 'Deactivated' }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+          <td mat-cell *matCellDef="let u" class="actions">
+            @if (u.id !== auth.user()?.id) {
+              <button mat-button [class.danger]="u.isActive" (click)="toggle(u)" [disabled]="busyId() === u.id">
+                {{ u.isActive ? 'Deactivate' : 'Reactivate' }}
+              </button>
+            } @else {
+              <span class="sub">you</span>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    @if (res.meta && res.meta.totalPages > 1) {
+      <mat-paginator [length]="res.meta.total" [pageSize]="res.meta.limit" [pageIndex]="res.meta.page - 1" [hidePageSize]="true" (page)="onPage($event)" />
+    }
+  }
+}

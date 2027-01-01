@@ -1,0 +1,71 @@
+<section class="group">
+  <h3>Work mode</h3>
+  @for (m of workModes; track m) {
+    <mat-checkbox [checked]="state().workMode.includes(m)" (change)="toggle('workMode', m, $event.checked)">
+      {{ m | enumLabel }}
+    </mat-checkbox>
+  }
+</section>
+
+<section class="group">
+  <h3>Employment type</h3>
+  @for (t of types; track t) {
+    <mat-checkbox [checked]="state().type.includes(t)" (change)="toggle('type', t, $event.checked)">
+      {{ t | enumLabel }}
+    </mat-checkbox>
+  }
+</section>
+
+<section class="group">
+  <h3>
+    Experience
+    <span class="value">{{ state().experience != null ? state().experience + ' yrs' : 'Any' }}</span>
+  </h3>
+  <mat-slider min="0" max="20" step="1" discrete class="full-width">
+    <input matSliderThumb #expThumb [value]="state().experience ?? 0" (change)="setExperience(+expThumb.value)" aria-label="Years of experience" />
+  </mat-slider>
+  @if (state().experience != null) {
+    <button mat-button type="button" class="reset" (click)="changed.emit({ experience: null })">Any experience</button>
+  }
+</section>
+
+<section class="group">
+  <mat-form-field class="full-width" subscriptSizing="dynamic">
+    <mat-label>Minimum salary</mat-label>
+    <mat-select [value]="state().minSalary" (selectionChange)="changed.emit({ minSalary: $event.value })">
+      <mat-option [value]="null">Any</mat-option>
+      @for (s of salaries; track s) {
+        <mat-option [value]="s">{{ salaryLabel(s) }} per year</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</section>
+
+<section class="group">
+  <mat-form-field class="full-width" subscriptSizing="dynamic">
+    <mat-label>Skills</mat-label>
+    <mat-chip-grid #grid aria-label="Selected skills">
+      @for (s of state().skills; track s) {
+        <mat-chip-row (removed)="removeSkill(s)">
+          {{ s }}
+          <button matChipRemove [attr.aria-label]="'Remove ' + s"><mat-icon>cancel</mat-icon></button>
+        </mat-chip-row>
+      }
+      <input
+        #skillInput
+        placeholder="Add skill…"
+        [matChipInputFor]="grid"
+        [matAutocomplete]="skillAuto"
+        (input)="skillQuery.set(skillInput.value)"
+        (matChipInputTokenEnd)="addSkill($event.value, skillInput)"
+      />
+    </mat-chip-grid>
+    <mat-autocomplete #skillAuto="matAutocomplete" (optionSelected)="onSkillSelected($event, skillInput)">
+      @for (s of skillOptions(); track s) {
+        <mat-option [value]="s">{{ s }}</mat-option>
+      }
+    </mat-autocomplete>
+  </mat-form-field>
+</section>
+
+<button mat-stroked-button type="button" class="full-width" (click)="cleared.emit()">Clear filters</button>

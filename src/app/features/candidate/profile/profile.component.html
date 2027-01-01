@@ -1,0 +1,309 @@
+<app-page-header title="Profile & résumé" subtitle="A complete profile gets better job recommendations and faster replies.">
+  @if (form.dirty) {
+    <button mat-button type="button" (click)="discard()">Discard</button>
+  }
+  <button mat-flat-button type="button" (click)="save()" [disabled]="store.saving() || store.loading()">
+    {{ store.saving() ? 'Saving…' : 'Save profile' }}
+  </button>
+</app-page-header>
+
+@if (store.loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (store.error()) {
+  <div class="form-error" role="alert">
+    {{ store.error() }} <button mat-button (click)="store.load()">Retry</button>
+  </div>
+}
+@if (formError()) {
+  <div class="form-error" role="alert">{{ formError() }}</div>
+}
+
+<div class="layout">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="main">
+    <mat-accordion multi>
+      <!-- ── Basic ─────────────────────────────────────────── -->
+      <mat-expansion-panel expanded>
+        <mat-expansion-panel-header><mat-panel-title>Basic details</mat-panel-title></mat-expansion-panel-header>
+        <mat-form-field class="full-width">
+          <mat-label>Headline</mat-label>
+          <input matInput formControlName="headline" maxlength="150" placeholder="e.g. Full-stack developer — Angular & Node.js" />
+          <mat-hint align="end">{{ form.controls.headline.value.length }}/150</mat-hint>
+        </mat-form-field>
+        <div class="form-row">
+          <mat-form-field>
+            <mat-label>Mobile</mat-label>
+            <input matInput formControlName="phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" />
+            @if (form.controls.phone.hasError('indianMobile')) {
+              <mat-error>10-digit Indian mobile starting 6–9</mat-error>
+            }
+            @if (form.controls.phone.hasError('server')) {
+              <mat-error>{{ form.controls.phone.getError('server') }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>City</mat-label>
+            <input matInput formControlName="city" [matAutocomplete]="cityAuto" autocomplete="off" />
+            <mat-autocomplete #cityAuto="matAutocomplete" (optionSelected)="onCityPicked($event.option.value)">
+              @for (c of cityOptions(); track c.name) {
+                <mat-option [value]="c.name">{{ c.name }}, {{ c.state }}</mat-option>
+              }
+            </mat-autocomplete>
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              (click)="useMyLocation()"
+              [disabled]="locating()"
+              matTooltip="Use my location"
+              aria-label="Use my location"
+            >
+              <mat-icon>my_location</mat-icon>
+            </button>
+          </mat-form-field>
+        </div>
+      </mat-expansion-panel>
+
+      <!-- ── Skills ────────────────────────────────────────── -->
+      <mat-expansion-panel expanded>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Skills</mat-panel-title>
+          <mat-panel-description>{{ skills.length }} added</mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <mat-form-field class="full-width">
+          <mat-label>Add a skill</mat-label>
+          <input
+            #skillInput
+            matInput
+            [matAutocomplete]="skillAuto"
+            (input)="skillQuery.set(skillInput.value)"
+            (keydown.enter)="$event.preventDefault(); addSkill(skillInput.value, skillInput)"
+            placeholder="Type and press Enter"
+          />
+          <mat-autocomplete #skillAuto="matAutocomplete" (optionSelected)="onSkillSelected($event, skillInput)">
+            @for (s of skillOptions(); track s) {
+              <mat-option [value]="s">{{ s }}</mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+
+        <div formArrayName="skills" class="skill-list">
+          @for (s of skills.controls; track s; let i = $index) {
+            <div class="skill-row" [formGroupName]="i">
+              <span class="skill-name">{{ s.controls.name.value }}</span>
+              <mat-form-field subscriptSizing="dynamic" class="level">
+                <mat-select formControlName="level" [attr.aria-label]="'Level for ' + s.controls.name.value">
+                  @for (l of levels; track l) {
+                    <mat-option [value]="l">{{ l | enumLabel }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button mat-icon-button type="button" (click)="removeSkill(i)" [attr.aria-label]="'Remove ' + s.controls.name.value">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          } @empty {
+            <p class="text-muted">No skills yet. Add at least 3 to get recommendations.</p>
+          }
+        </div>
+      </mat-expansion-panel>
+
+      <!-- ── Experience ────────────────────────────────────── -->
+      <mat-expansion-panel expanded>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Experience</mat-panel-title>
+          <mat-panel-description>
+            @if (store.profile()?.totalExperienceYears != null) {
+              {{ store.profile()?.totalExperienceYears }} years total
+            }
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <div formArrayName="experience">
+          @for (g of experience.controls; track g; let i = $index) {
+            <fieldset class="item" [formGroupName]="i">
+              <legend>Position {{ i + 1 }}</legend>
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>Job title</mat-label>
+                  <input matInput formControlName="title" />
+                  @if (g.controls.title.invalid) {
+                    <mat-error>Required</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Company</mat-label>
+                  <input matInput formControlName="company" />
+                  @if (g.controls.company.invalid) {
+                    <mat-error>Required</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>From</mat-label>
+                  <input matInput [matDatepicker]="fromPicker" formControlName="from" [max]="today" />
+                  <mat-datepicker-toggle matSuffix [for]="fromPicker" />
+                  <mat-datepicker #fromPicker startView="multi-year" />
+                  @if (g.controls.from.invalid) {
+                    <mat-error>Start date is required</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>To</mat-label>
+                  <input matInput [matDatepicker]="toPicker" formControlName="to" [min]="g.controls.from.value" [max]="today" />
+                  <mat-datepicker-toggle matSuffix [for]="toPicker" />
+                  <mat-datepicker #toPicker startView="multi-year" />
+                  @if (g.controls.to.hasError('required')) {
+                    <mat-error>End date is required</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+              @if (g.hasError('dateRange')) {
+                <p class="error">End date must be after the start date.</p>
+              }
+              <mat-checkbox formControlName="current">I currently work here</mat-checkbox>
+              <mat-form-field class="full-width">
+                <mat-label>What did you do? (optional)</mat-label>
+                <textarea matInput formControlName="description" rows="2" maxlength="1000"></textarea>
+              </mat-form-field>
+              <button mat-button type="button" class="remove" (click)="removeExperience(i)">
+                <mat-icon>delete</mat-icon> Remove
+              </button>
+            </fieldset>
+          }
+        </div>
+        <button mat-stroked-button type="button" (click)="addExperience()"><mat-icon>add</mat-icon> Add experience</button>
+      </mat-expansion-panel>
+
+      <!-- ── Education ─────────────────────────────────────── -->
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Education</mat-panel-title>
+          <mat-panel-description>{{ education.length }} added</mat-panel-description>
+        </mat-expansion-panel-header>
+        <div formArrayName="education">
+          @for (g of education.controls; track g; let i = $index) {
+            <fieldset class="item" [formGroupName]="i">
+              <legend>Education {{ i + 1 }}</legend>
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>Institution</mat-label>
+                  <input matInput formControlName="institution" />
+                  @if (g.controls.institution.invalid) {
+                    <mat-error>Required</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Degree</mat-label>
+                  <input matInput formControlName="degree" placeholder="B.E., MCA…" />
+                  @if (g.controls.degree.invalid) {
+                    <mat-error>Required</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>Field of study</mat-label>
+                  <input matInput formControlName="field" />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Start year</mat-label>
+                  <input matInput type="number" formControlName="startYear" />
+                  @if (g.controls.startYear.invalid) {
+                    <mat-error>Enter a valid year</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>End year</mat-label>
+                  <input matInput type="number" formControlName="endYear" />
+                  @if (g.controls.endYear.invalid) {
+                    <mat-error>Enter a valid year</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+              <button mat-button type="button" class="remove" (click)="removeEducation(i)">
+                <mat-icon>delete</mat-icon> Remove
+              </button>
+            </fieldset>
+          }
+        </div>
+        <button mat-stroked-button type="button" (click)="addEducation()"><mat-icon>add</mat-icon> Add education</button>
+      </mat-expansion-panel>
+
+      <!-- ── Preferences ───────────────────────────────────── -->
+      <mat-expansion-panel>
+        <mat-expansion-panel-header><mat-panel-title>Preferences</mat-panel-title></mat-expansion-panel-header>
+        <div class="form-row">
+          <mat-form-field>
+            <mat-label>Expected salary (₹ per year)</mat-label>
+            <input matInput type="number" formControlName="expectedSalary" min="0" step="50000" />
+            @if (form.controls.expectedSalary.invalid) {
+              <mat-error>Enter a valid amount</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Notice period (days)</mat-label>
+            <input matInput type="number" formControlName="noticePeriodDays" min="0" max="180" />
+            @if (form.controls.noticePeriodDays.invalid) {
+              <mat-error>0–180 days</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <mat-slide-toggle formControlName="openToWork">Open to work — recruiters can find me</mat-slide-toggle>
+      </mat-expansion-panel>
+    </mat-accordion>
+  </form>
+
+  <aside class="side">
+    <mat-card appearance="outlined" class="meter">
+      <mat-card-content>
+        @if (store.completeness(); as c) {
+          <div class="ring">
+            <mat-progress-spinner mode="determinate" [value]="c.percent" diameter="96" strokeWidth="8" />
+            <span class="pct">{{ c.percent }}%</span>
+          </div>
+          <h3>Profile completeness</h3>
+          @if (c.missing.length) {
+            <ul>
+              @for (m of c.missing; track m) {
+                <li>{{ sectionLabels[m] }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="text-muted">Your profile is complete. 🎉</p>
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="resume">
+      <mat-card-content>
+        <h3>Résumé</h3>
+        @if (store.profile()?.resume; as r) {
+          <div class="file">
+            <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+            <div>
+              <strong>{{ r.originalName }}</strong>
+              <span class="text-muted">{{ r.sizeBytes | fileSize }} · uploaded {{ r.uploadedAt | istDate }}</span>
+            </div>
+          </div>
+          <button mat-stroked-button type="button" (click)="store.downloadResume()">
+            <mat-icon>download</mat-icon> Download
+          </button>
+        } @else {
+          <p class="text-muted">No résumé yet. Recruiters see the résumé you have when you apply.</p>
+        }
+        <app-file-upload
+          [accept]="resumeRules.types"
+          [maxBytes]="resumeRules.maxBytes"
+          label="PDF (max 3 MB)"
+          [buttonText]="store.profile()?.resume ? 'Replace résumé' : 'Upload résumé'"
+          [progress]="store.uploadProgress()"
+          (fileSelected)="store.uploadResume($event)"
+        />
+      </mat-card-content>
+    </mat-card>
+  </aside>
+</div>

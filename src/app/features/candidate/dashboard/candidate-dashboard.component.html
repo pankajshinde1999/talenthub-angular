@@ -1,0 +1,78 @@
+<app-page-header [title]="'Hi ' + firstName() + ' 👋'" subtitle="Here is what's happening with your job search." />
+
+<div class="top">
+  <mat-card appearance="outlined" class="meter">
+    <mat-card-content>
+      @if (completeness.value(); as c) {
+        <div class="ring">
+          <mat-progress-spinner mode="determinate" [value]="c.percent" diameter="88" strokeWidth="8" />
+          <span class="pct">{{ c.percent }}%</span>
+        </div>
+        <div class="meter-text">
+          <h3>Profile completeness</h3>
+          @if (c.missing.length) {
+            <p class="text-muted">Next: {{ labels[c.missing[0]!] }}</p>
+            <a mat-stroked-button routerLink="/candidate/profile">Complete profile</a>
+          } @else {
+            <p class="text-muted">Your profile is complete.</p>
+          }
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <div class="stats">
+    <a class="stat" routerLink="/candidate/applications">
+      <strong>{{ stats().active }}</strong><span>Active applications</span>
+    </a>
+    <a class="stat" routerLink="/candidate/applications">
+      <strong>{{ stats().interviewing }}</strong><span>In interviews</span>
+    </a>
+    <a class="stat" routerLink="/candidate/applications">
+      <strong>{{ stats().offers }}</strong><span>Offers</span>
+    </a>
+  </div>
+</div>
+
+<section>
+  <div class="section-head">
+    <h2>Upcoming interviews</h2>
+    <a mat-button routerLink="/candidate/interviews">All interviews</a>
+  </div>
+  @for (i of upcoming(); track i.id) {
+    <div class="iv">
+      <mat-icon aria-hidden="true">event</mat-icon>
+      <span>
+        <strong>{{ i.job.title }}</strong> — round {{ i.round }} ({{ i.mode | enumLabel }})
+        <span class="text-muted">· {{ i.scheduledAt | istDate: 'datetime' }}</span>
+      </span>
+    </div>
+  } @empty {
+    <p class="text-muted">No interviews scheduled yet.</p>
+  }
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Recommended for you</h2>
+    <a mat-button routerLink="/jobs">Browse all jobs</a>
+  </div>
+  @if (recommended.value(); as jobs) {
+    <div class="grid">
+      @for (job of jobs; track job.id) {
+        <div class="rec">
+          <span class="match">{{ job.matchPct }}% skill match</span>
+          <app-job-card
+            [job]="job"
+            [saved]="saved.isSaved(job.id, job.isSaved)"
+            (saveToggle)="saved.toggle(job.id, saved.isSaved(job.id, job.isSaved))"
+          />
+        </div>
+      } @empty {
+        <app-empty-state icon="auto_awesome" message="No recommendations yet" hint="Add skills to your profile to get matched with open jobs.">
+          <a mat-stroked-button routerLink="/candidate/profile">Add skills</a>
+        </app-empty-state>
+      }
+    </div>
+  }
+</section>

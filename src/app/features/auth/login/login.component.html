@@ -1,0 +1,54 @@
+<mat-card appearance="outlined" class="card">
+  <mat-card-content>
+    <h1>Welcome back</h1>
+    <p class="lead">Sign in to continue to TalentHub.</p>
+
+    @if (error()) {
+      <div class="form-error" role="alert">{{ error() }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field>
+        <mat-label>Email</mat-label>
+        <input matInput formControlName="email" type="email" autocomplete="email" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>Email is required</mat-error>
+        }
+        @if (form.controls.email.hasError('email')) {
+          <mat-error>Enter a valid email</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          formControlName="password"
+          [type]="hidePassword() ? 'password' : 'text'"
+          autocomplete="current-password"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="hidePassword.set(!hidePassword())"
+          [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+        >
+          <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>Password is required</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-flat-button class="submit" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+
+    <div class="links">
+      <a routerLink="/forgot-password">Forgot password?</a>
+      <span>New here? <a routerLink="/register">Create an account</a></span>
+    </div>
+  </mat-card-content>
+</mat-card>

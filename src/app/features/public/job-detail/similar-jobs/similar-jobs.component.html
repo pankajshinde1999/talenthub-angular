@@ -1,0 +1,14 @@
+@if (jobs.value(); as list) {
+  @if (list.length) {
+    <h2>Similar jobs</h2>
+    <div class="grid">
+      @for (job of list; track job.id) {
+        <app-job-card
+          [job]="job"
+          [saved]="saved.isSaved(job.id, job.isSaved)"
+          (saveToggle)="saved.toggle(job.id, saved.isSaved(job.id, job.isSaved))"
+        />
+      }
+    </div>
+  }
+}

@@ -1,0 +1,64 @@
+@use 'variables' as v;
+
+/** Shared look for the auth pages (login, register, verify, forgot, reset, check-inbox). */
+@mixin auth-page {
+  :host {
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: v.$auth-card-width;
+    border-radius: v.$radius;
+  }
+
+  .card.wide {
+    max-width: 640px;
+  }
+
+  h1 {
+    font: var(--mat-sys-headline-small);
+    margin: 0 0 4px;
+  }
+
+  .lead {
+    margin: 0 0 20px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .submit {
+    margin-top: 8px;
+    height: 44px;
+  }
+
+  .links {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+
+  .center {
+    text-align: center;
+  }
+
+  .state-icon {
+    font-size: 56px;
+    width: 56px;
+    height: 56px;
+    color: var(--mat-sys-primary);
+  }
+
+  .state-icon.error {
+    color: var(--mat-sys-error);
+  }
+}

@@ -1,0 +1,23 @@
+<mat-toolbar class="toolbar">
+  <a routerLink="/" class="brand" aria-label="TalentHub home">Talent<span>Hub</span></a>
+  <span class="spacer"></span>
+  @if (auth.isAuthenticated()) {
+    <a mat-button [routerLink]="auth.homeUrl()">Dashboard</a>
+    <app-notification-bell />
+    <app-user-menu />
+  } @else {
+    <a mat-button routerLink="/login">Sign in</a>
+    <a mat-flat-button routerLink="/register">Create account</a>
+  }
+</mat-toolbar>
+<div class="progress-slot">
+  @if (loading.isLoading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</div>
+
+<main class="content">
+  <router-outlet />
+</main>
+
+<footer class="footer text-muted">© {{ year }} TalentHub · Portfolio project</footer>

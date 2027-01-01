@@ -1,0 +1,66 @@
+<app-page-header title="My applications" subtitle="Track where each application stands." />
+
+@if (apps.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (apps.error()) {
+  <app-empty-state icon="error_outline" message="Could not load your applications">
+    <button mat-stroked-button (click)="apps.reload()">Retry</button>
+  </app-empty-state>
+} @else if (apps.hasValue()) {
+  @let res = apps.value();
+  <div class="list">
+    @for (a of res.data; track a.id) {
+      <mat-card appearance="outlined" class="app" [attr.data-stage]="a.stage">
+        <div class="top">
+          <app-company-logo [name]="a.company.name" [logoUrl]="a.company.logoUrl" [size]="44" />
+          <div class="titles">
+            <a class="title" [routerLink]="['/jobs', a.job.slug]">{{ a.job.title }}</a>
+            <span class="text-muted">
+              {{ a.company.name }}
+              @if (a.job.city) {
+                · {{ a.job.city }}
+              }
+              · applied {{ a.appliedAt | istDate }}
+            </span>
+          </div>
+          <span class="stage-chip" [attr.data-stage]="a.stage">{{ a.stage | enumLabel }}</span>
+        </div>
+
+        <app-stage-stepper [stage]="a.stage" [reached]="reached(a)" />
+
+        @if (a.nextInterview; as iv) {
+          <p class="interview">
+            <mat-icon inline aria-hidden="true">event</mat-icon>
+            Round {{ iv.round }} ({{ iv.mode | enumLabel }}) on <strong>{{ iv.scheduledAt | istDate: 'datetime' }}</strong>
+            <a routerLink="/candidate/interviews">Details</a>
+          </p>
+        }
+
+        <div class="bottom">
+          <span class="text-muted small">Updated {{ a.updatedAt | timeAgo }}</span>
+          @if (a.canWithdraw) {
+            <button mat-button class="danger" (click)="withdraw(a)" [disabled]="busyId() === a.id">
+              <mat-icon>undo</mat-icon> Withdraw
+            </button>
+          }
+        </div>
+      </mat-card>
+    } @empty {
+      <app-empty-state icon="assignment" message="No applications yet" hint="Find a role you like and apply in one click.">
+        <a mat-flat-button routerLink="/jobs">Browse jobs</a>
+      </app-empty-state>
+    }
+  </div>
+
+  @if (res.meta && res.meta.totalPages > 1) {
+    <mat-paginator
+      [length]="res.meta.total"
+      [pageSize]="res.meta.limit"
+      [pageIndex]="res.meta.page - 1"
+      [hidePageSize]="true"
+      (page)="onPage($event)"
+    />
+  }
+}

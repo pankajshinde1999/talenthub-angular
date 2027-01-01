@@ -1,0 +1,47 @@
+<mat-toolbar class="toolbar">
+  <button mat-icon-button (click)="toggle()" aria-label="Toggle navigation">
+    <mat-icon>menu</mat-icon>
+  </button>
+  <a routerLink="/" class="brand" aria-label="TalentHub home">Talent<span>Hub</span></a>
+  <span class="area">{{ areaLabel() }}</span>
+  <span class="spacer"></span>
+  <app-notification-bell />
+  <app-user-menu />
+</mat-toolbar>
+<div class="progress-slot">
+  @if (loading.isLoading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</div>
+
+<mat-sidenav-container class="container">
+  <mat-sidenav [mode]="mode()" [opened]="opened()" (closed)="onClosed()" class="sidenav">
+    <mat-nav-list>
+      @for (item of navItems(); track item.route) {
+        <a
+          mat-list-item
+          [routerLink]="item.route"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [routerLinkActiveOptions]="{ exact: !!item.exact }"
+          [activated]="rla.isActive"
+          (click)="onNavigate()"
+        >
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="main">
+    @if (auth.user() && !auth.emailVerified()) {
+      <div class="verify-banner" role="alert">
+        <mat-icon aria-hidden="true">mark_email_unread</mat-icon>
+        <span>Please verify your email address to apply for jobs and receive updates.</span>
+        <button mat-button (click)="resendVerification()" [disabled]="resending()">Resend link</button>
+      </div>
+    }
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>

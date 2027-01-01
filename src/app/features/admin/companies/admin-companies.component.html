@@ -1,0 +1,89 @@
+<app-page-header title="Companies" subtitle="Verify companies so candidates see a trusted badge." />
+
+<div class="toolbar">
+  <mat-button-toggle-group [value]="filter()" (change)="setFilter($event.value)" aria-label="Verification filter">
+    <mat-button-toggle value="false">Awaiting verification</mat-button-toggle>
+    <mat-button-toggle value="true">Verified</mat-button-toggle>
+    <mat-button-toggle value="all">All</mat-button-toggle>
+  </mat-button-toggle-group>
+  <mat-form-field subscriptSizing="dynamic" class="search">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Search by name</mat-label>
+    <input matInput [formControl]="searchCtrl" />
+  </mat-form-field>
+</div>
+
+@if (companies.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (companies.error()) {
+  <app-empty-state icon="error_outline" message="Could not load companies">
+    <button mat-stroked-button (click)="companies.reload()">Retry</button>
+  </app-empty-state>
+} @else if (companies.hasValue()) {
+  @let res = companies.value();
+  @if (!res.data.length) {
+    <app-empty-state icon="verified" [message]="filter() === 'false' ? 'Nothing awaiting verification' : 'No companies found'" />
+  } @else {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="res.data">
+        <ng-container matColumnDef="company">
+          <th mat-header-cell *matHeaderCellDef>Company</th>
+          <td mat-cell *matCellDef="let c">
+            <div class="with-logo">
+              <app-company-logo [name]="c.name" [logoUrl]="c.logoUrl" [size]="32" />
+              <div>
+                <a [routerLink]="['/companies', c.slug]" target="_blank" class="strong">{{ c.name }}</a>
+                @if (c.website) {
+                  <div class="sub"><a [href]="c.website" target="_blank" rel="noopener nofollow">{{ c.website }}</a></div>
+                }
+              </div>
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="owner">
+          <th mat-header-cell *matHeaderCellDef>Created by</th>
+          <td mat-cell *matCellDef="let c">
+            @if (c.owner) {
+              {{ c.owner.fullName }}<div class="sub">{{ c.owner.email }}</div>
+            } @else {
+              —
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="industry">
+          <th mat-header-cell *matHeaderCellDef>Industry / size</th>
+          <td mat-cell *matCellDef="let c">{{ c.industry }}<div class="sub">{{ c.size }} · {{ c.city ?? '—' }}</div></td>
+        </ng-container>
+        <ng-container matColumnDef="created">
+          <th mat-header-cell *matHeaderCellDef>Signed up</th>
+          <td mat-cell *matCellDef="let c">{{ c.createdAt | istDate }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let c">
+            <span class="pill" [attr.data-tone]="c.isVerified ? 'ok' : 'warn'">
+              <mat-icon inline aria-hidden="true">{{ c.isVerified ? 'verified' : 'hourglass_top' }}</mat-icon>
+              {{ c.isVerified ? 'Verified' : 'Pending' }}
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+          <td mat-cell *matCellDef="let c" class="actions">
+            @if (c.isVerified) {
+              <button mat-button (click)="setVerified(c.id, false)" [disabled]="busyId() === c.id">Unverify</button>
+            } @else {
+              <button mat-flat-button (click)="setVerified(c.id, true)" [disabled]="busyId() === c.id">Verify</button>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    @if (res.meta && res.meta.totalPages > 1) {
+      <mat-paginator [length]="res.meta.total" [pageSize]="res.meta.limit" [pageIndex]="res.meta.page - 1" [hidePageSize]="true" (page)="onPage($event)" />
+    }
+  }
+}

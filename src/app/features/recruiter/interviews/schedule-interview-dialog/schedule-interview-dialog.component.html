@@ -1,0 +1,104 @@
+<h2 mat-dialog-title>{{ isReschedule ? 'Reschedule interview' : 'Schedule interview' }}</h2>
+<mat-dialog-content>
+  <p class="text-muted who">
+    {{ data.candidateName }}
+    @if (data.jobTitle) {
+      · {{ data.jobTitle }}
+    }
+  </p>
+
+  @if (serverError()) {
+    <div class="form-error" role="alert">
+      <mat-icon inline>event_busy</mat-icon> {{ serverError() }}
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate id="scheduleForm">
+    <div class="form-row">
+      <mat-form-field class="round">
+        <mat-label>Round</mat-label>
+        <input matInput type="number" formControlName="round" min="1" max="10" />
+      </mat-form-field>
+      <mat-button-toggle-group formControlName="mode" aria-label="Interview mode" class="mode">
+        @for (m of modes; track m) {
+          <mat-button-toggle [value]="m">{{ m | enumLabel }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field>
+        <mat-label>Date</mat-label>
+        <input matInput [matDatepicker]="picker" formControlName="date" [min]="minDate" [max]="maxDate" />
+        <mat-datepicker-toggle matSuffix [for]="picker" />
+        <mat-datepicker #picker />
+        @if (form.controls.date.invalid) {
+          <mat-error>Pick a date</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Start time (IST)</mat-label>
+        <mat-select formControlName="time">
+          @for (t of slots; track t) {
+            <mat-option [value]="t">{{ t }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Duration</mat-label>
+        <mat-select formControlName="durationMinutes">
+          @for (d of durations; track d) {
+            <mat-option [value]="d">{{ d }} min</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    @if (form.hasError('past')) {
+      <p class="error">The interview must be in the future.</p>
+    }
+    @if (form.hasError('tooFar')) {
+      <p class="error">Interviews can be scheduled at most 60 days ahead.</p>
+    }
+
+    <mat-form-field class="full-width">
+      <mat-label>Interviewers</mat-label>
+      <mat-select formControlName="interviewerIds" multiple>
+        @for (r of recruiters.value() ?? []; track r.id) {
+          <mat-option [value]="r.id">{{ r.fullName }}{{ r.isMe ? ' (me)' : '' }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.interviewerIds.invalid) {
+        <mat-error>Choose at least one interviewer</mat-error>
+      }
+    </mat-form-field>
+
+    @if (needsLink()) {
+      <mat-form-field class="full-width">
+        <mat-label>Meeting link</mat-label>
+        <input matInput formControlName="meetingLink" type="url" placeholder="https://meet.example.com/…" />
+        @if (form.controls.meetingLink.invalid) {
+          <mat-error>Enter a full URL starting with http(s)://</mat-error>
+        }
+      </mat-form-field>
+      @if (form.hasError('linkRequired') && form.controls.meetingLink.touched) {
+        <p class="error">A meeting link is required for online interviews.</p>
+      }
+    }
+    @if (needsLocation()) {
+      <mat-form-field class="full-width">
+        <mat-label>Location</mat-label>
+        <input matInput formControlName="location" maxlength="200" placeholder="Office address / room" />
+      </mat-form-field>
+      @if (form.hasError('locationRequired') && form.controls.location.touched) {
+        <p class="error">A location is required for on-site interviews.</p>
+      }
+    }
+  </form>
+  <p class="text-muted small">Times are in India Standard Time. Everyone receives an email with a calendar invite.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="saving()">Cancel</button>
+  <button mat-flat-button type="submit" form="scheduleForm" [disabled]="saving()">
+    {{ saving() ? 'Saving…' : isReschedule ? 'Reschedule' : 'Schedule' }}
+  </button>
+</mat-dialog-actions>

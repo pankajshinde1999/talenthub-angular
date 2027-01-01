@@ -1,0 +1,88 @@
+<div class="head">
+  <h3>{{ title() }}</h3>
+  <button type="button" class="toggle" (click)="asTable.set(!asTable())" [attr.aria-pressed]="asTable()">
+    {{ asTable() ? 'Chart' : 'Table' }}
+  </button>
+</div>
+
+@if (asTable()) {
+  <table class="table">
+    <caption class="cdk-visually-hidden">{{ title() }}</caption>
+    <thead>
+      <tr><th scope="col">Category</th><th scope="col" class="num">Value</th></tr>
+    </thead>
+    <tbody>
+      @for (d of data(); track d.label) {
+        <tr><td>{{ d.label }}</td><td class="num">{{ fmt(d.value) }}</td></tr>
+      }
+    </tbody>
+  </table>
+} @else if (orientation() === 'horizontal') {
+  <div class="hbars" role="list" [attr.aria-label]="title()">
+    @for (d of data(); track d.label; let i = $index) {
+      <div
+        class="hrow"
+        role="listitem"
+        tabindex="0"
+        [attr.aria-label]="d.label + ': ' + fmt(d.value)"
+        (mouseenter)="hovered.set(i)"
+        (mouseleave)="hovered.set(null)"
+        (focus)="hovered.set(i)"
+        (blur)="hovered.set(null)"
+      >
+        <span class="hlabel" [title]="d.label">{{ d.label }}</span>
+        <span class="track">
+          <span class="bar" [class.dim]="hovered() !== null && hovered() !== i" [style.width.%]="pct(d.value)"></span>
+          @if (showValues()) {
+            <span class="value">{{ fmt(d.value) }}</span>
+          }
+          @if (hovered() === i) {
+            <span class="tip" role="tooltip">
+              <strong>{{ d.label }}</strong> {{ fmt(d.value) }}
+              @if (d.note) {
+                <br /><span class="note">{{ d.note }}</span>
+              }
+            </span>
+          }
+        </span>
+      </div>
+    } @empty {
+      <p class="empty">No data yet</p>
+    }
+  </div>
+} @else {
+  <div class="vchart">
+    <div class="yaxis" aria-hidden="true">
+      @for (t of ticks().slice().reverse(); track t) {
+        <span>{{ t }}</span>
+      }
+    </div>
+    <div class="plot">
+      <div class="grid" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="vbars" role="list" [attr.aria-label]="title()">
+        @for (d of data(); track d.label; let i = $index) {
+          <div
+            class="vcol"
+            role="listitem"
+            tabindex="0"
+            [attr.aria-label]="d.label + ': ' + fmt(d.value)"
+            (mouseenter)="hovered.set(i)"
+            (mouseleave)="hovered.set(null)"
+            (focus)="hovered.set(i)"
+            (blur)="hovered.set(null)"
+          >
+            <span class="vbar" [class.dim]="hovered() !== null && hovered() !== i" [style.height.%]="pct(d.value)"></span>
+            @if (hovered() === i) {
+              <span class="tip vtip" role="tooltip"><strong>{{ d.label }}</strong> {{ fmt(d.value) }}</span>
+            }
+          </div>
+        }
+      </div>
+      <div class="xaxis" aria-hidden="true">
+        @for (d of data(); track d.label; let i = $index) {
+          <span>{{ i % labelEvery() === 0 ? d.label : '' }}</span>
+        }
+      </div>
+    </div>
+  </div>
+}

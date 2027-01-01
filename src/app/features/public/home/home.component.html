@@ -1,0 +1,67 @@
+<section class="hero">
+  <h1>Find work you love — <span>close to home</span></h1>
+  <p class="lead">Search jobs by skill and distance, apply in one click, and track every step of your application.</p>
+
+  <form class="search" [formGroup]="searchForm" (ngSubmit)="search()" role="search">
+    <mat-form-field subscriptSizing="dynamic" class="q">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>Job title, skill or keyword</mat-label>
+      <input matInput formControlName="q" autocomplete="off" />
+    </mat-form-field>
+    <button mat-flat-button type="submit">Search jobs</button>
+  </form>
+
+  <div class="cta">
+    <a mat-button routerLink="/jobs" [queryParams]="{ near: 1 }"><mat-icon>near_me</mat-icon> Jobs near me</a>
+    @if (!auth.isAuthenticated()) {
+      <a mat-button routerLink="/register" [queryParams]="{ as: 'recruiter' }"><mat-icon>business_center</mat-icon> I'm hiring</a>
+    }
+  </div>
+
+  @if (topSkills.value(); as skills) {
+    @if (skills.length) {
+      <div class="skills" aria-label="Popular skills">
+        <span class="text-muted">Popular:</span>
+        @for (s of skills; track s.skill) {
+          <a class="skill" routerLink="/jobs" [queryParams]="{ skills: s.skill }">{{ s.skill }}</a>
+        }
+      </div>
+    }
+  }
+</section>
+
+<section class="latest">
+  <div class="section-head">
+    <h2>Latest jobs</h2>
+    <a mat-button routerLink="/jobs">View all <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+  </div>
+  @if (latest.isLoading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (latest.error()) {
+    <p class="text-muted">Could not load jobs right now.</p>
+  } @else {
+    <div class="grid">
+      @for (job of latest.value() ?? []; track job.id) {
+        <app-job-card
+          [job]="job"
+          [saved]="saved.isSaved(job.id, job.isSaved)"
+          (saveToggle)="saved.toggle(job.id, saved.isSaved(job.id, job.isSaved))"
+        />
+      } @empty {
+        <p class="text-muted">No open jobs yet — check back soon.</p>
+      }
+    </div>
+  }
+</section>
+
+<section class="features">
+  @for (f of features; track f.title) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>
+        <h3>{{ f.title }}</h3>
+        <p class="text-muted">{{ f.text }}</p>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>

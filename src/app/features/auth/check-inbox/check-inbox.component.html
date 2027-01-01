@@ -1,0 +1,38 @@
+<mat-card appearance="outlined" class="card">
+  <mat-card-content>
+    <div class="center">
+      <mat-icon class="state-icon" aria-hidden="true">mark_email_unread</mat-icon>
+      <h1>Check your inbox</h1>
+    </div>
+
+    @if (fromLogin()) {
+      <p class="lead">
+        Please verify your email before signing in. We have sent you a new verification link
+        @if (email()) {
+          to <strong>{{ email() }}</strong>
+        }.
+      </p>
+    } @else {
+      <p class="lead">
+        We sent a verification link
+        @if (email()) {
+          to <strong>{{ email() }}</strong>
+        }. Click it to activate your account — it expires in 60 minutes.
+      </p>
+    }
+
+    @if (mailpitUrl) {
+      <a mat-stroked-button class="mailpit" [href]="mailpitUrl" target="_blank" rel="noopener">
+        <mat-icon>open_in_new</mat-icon> Open local inbox (Mailpit — dev only)
+      </a>
+    }
+
+    <h2 class="sub">Didn't get it?</h2>
+    <p class="text-muted small">Check your spam folder, or request a new link.</p>
+    <app-resend-verification [email]="email()" />
+
+    <div class="links">
+      <a routerLink="/login">Back to sign in</a>
+    </div>
+  </mat-card-content>
+</mat-card>

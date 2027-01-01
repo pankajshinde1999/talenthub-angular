@@ -1,0 +1,172 @@
+@if (detail.isLoading() && !detail.hasValue()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (detail.error()) {
+  <app-empty-state icon="person_off" message="Applicant not found" hint="It may belong to another company or was removed.">
+    @if (embedded()) {
+      <button mat-stroked-button (click)="closed.emit()">Close</button>
+    } @else {
+      <a mat-stroked-button routerLink="/recruiter/jobs">Back to jobs</a>
+    }
+  </app-empty-state>
+} @else if (detail.value(); as d) {
+  <header class="head">
+    <div class="who">
+      <h2>{{ d.candidate.fullName }}</h2>
+      @if (d.profile?.headline) {
+        <p class="text-muted">{{ d.profile?.headline }}</p>
+      }
+      <p class="contact">
+        @if (d.candidate.email) {
+          <a [href]="'mailto:' + d.candidate.email"><mat-icon inline>mail</mat-icon> {{ d.candidate.email }}</a>
+        }
+        @if (d.candidate.phone) {
+          <a [href]="'tel:+91' + d.candidate.phone"><mat-icon inline>call</mat-icon> {{ d.candidate.phone }}</a>
+        }
+      </p>
+    </div>
+    @if (embedded()) {
+      <button mat-icon-button (click)="closed.emit()" aria-label="Close applicant panel"><mat-icon>close</mat-icon></button>
+    }
+  </header>
+
+  <div class="status-row">
+    <span class="stage" [attr.data-stage]="d.stage">{{ d.stage | enumLabel }}</span>
+    <app-rating-stars [value]="d.rating" [editable]="true" (rated)="rate($event)" />
+    <span class="text-muted small">Applied {{ d.appliedAt | timeAgo }}</span>
+    @if (d.job && !embedded()) {
+      <a [routerLink]="['/recruiter/jobs', d.job.id, 'pipeline']" class="small">{{ d.job.title }} pipeline</a>
+    }
+  </div>
+
+  <div class="actions">
+    @if (d.allowedMoves.length) {
+      <button mat-flat-button [matMenuTriggerFor]="moveMenu" [disabled]="busy()">
+        Move to <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <mat-menu #moveMenu="matMenu">
+        @for (s of d.allowedMoves; track s) {
+          <button mat-menu-item (click)="moveTo(s)" [class.danger]="s === 'REJECTED'">{{ s | enumLabel }}</button>
+        }
+      </mat-menu>
+    }
+    @if (canSchedule()) {
+      <button mat-stroked-button (click)="schedule()"><mat-icon>event</mat-icon> Schedule interview</button>
+    }
+    <button mat-stroked-button (click)="downloadResume()"><mat-icon>download</mat-icon> Résumé</button>
+  </div>
+
+  <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+    <mat-tab label="Profile">
+      <div class="tab">
+        @if (d.coverLetter) {
+          <h3>Cover letter</h3>
+          <p class="pre">{{ d.coverLetter }}</p>
+        }
+        @if (d.profile; as p) {
+          <h3>Summary</h3>
+          <dl class="facts">
+            <dt>Experience</dt>
+            <dd>{{ p.totalExperienceYears != null ? p.totalExperienceYears + ' years' : '—' }}</dd>
+            <dt>City</dt>
+            <dd>{{ p.city ?? '—' }}</dd>
+            <dt>Expected</dt>
+            <dd>{{ p.expectedSalary ? (({ min: p.expectedSalary, max: p.expectedSalary }) | salaryRange: 'per year') : '—' }}</dd>
+            <dt>Notice</dt>
+            <dd>{{ p.noticePeriodDays != null ? p.noticePeriodDays + ' days' : '—' }}</dd>
+          </dl>
+          @if (p.skills.length) {
+            <h3>Skills</h3>
+            <ul class="skills">
+              @for (s of p.skills; track s.name) {
+                <li>{{ s.name }} @if (s.level) {<span class="lvl">· {{ s.level | enumLabel }}</span>}</li>
+              }
+            </ul>
+          }
+          @if (p.experience.length) {
+            <h3>Experience</h3>
+            @for (e of p.experience; track $index) {
+              <div class="item">
+                <strong>{{ e.title }}</strong> · {{ e.company }}
+                <div class="text-muted small">{{ e.from | istDate }} – {{ e.current ? 'present' : (e.to | istDate) }}</div>
+                @if (e.description) {
+                  <p class="pre small">{{ e.description }}</p>
+                }
+              </div>
+            }
+          }
+          @if (p.education.length) {
+            <h3>Education</h3>
+            @for (e of p.education; track $index) {
+              <div class="item">
+                <strong>{{ e.degree }}</strong>@if (e.field) {, {{ e.field }}} · {{ e.institution }}
+                <span class="text-muted small">({{ e.startYear }}–{{ e.endYear ?? 'present' }})</span>
+              </div>
+            }
+          }
+        } @else {
+          <p class="text-muted">The candidate has not filled in a profile.</p>
+        }
+      </div>
+    </mat-tab>
+
+    <mat-tab [label]="'Interviews (' + d.interviews.length + ')'">
+      <div class="tab">
+        @for (iv of d.interviews; track iv.id) {
+          <button class="iv" type="button" (click)="openInterview(iv)">
+            <span class="iv-round">R{{ iv.round }}</span>
+            <span class="iv-body">
+              <strong>{{ iv.scheduledAt | istDate: 'datetime' }}</strong>
+              <span class="text-muted small">{{ iv.mode | enumLabel }} · {{ iv.durationMinutes }} min · {{ (iv.feedback ?? []).length }} feedback</span>
+            </span>
+            <span class="iv-status" [attr.data-status]="iv.status">{{ iv.status | enumLabel }}</span>
+          </button>
+        } @empty {
+          <p class="text-muted">No interviews yet.</p>
+        }
+        @if (canSchedule()) {
+          <button mat-button (click)="schedule()"><mat-icon>add</mat-icon> Schedule round {{ nextRound() }}</button>
+        }
+      </div>
+    </mat-tab>
+
+    <mat-tab [label]="'Notes & history (' + d.notes.length + ')'">
+      <div class="tab">
+        <form (submit)="$event.preventDefault(); addNote()" class="note-form">
+          <mat-form-field class="full-width" subscriptSizing="dynamic">
+            <mat-label>Add an internal note</mat-label>
+            <textarea matInput [formControl]="noteCtrl" rows="2" maxlength="2000"></textarea>
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="busy() || noteCtrl.invalid">Add note</button>
+        </form>
+        <p class="text-muted small">Notes are visible to your company only — never to the candidate.</p>
+
+        @for (n of d.notes; track n.id) {
+          <div class="note">
+            <div class="small"><strong>{{ n.by.fullName }}</strong> <span class="text-muted">· {{ n.at | timeAgo }}</span></div>
+            <p class="pre">{{ n.text }}</p>
+          </div>
+        }
+
+        <h3>Stage history</h3>
+        <ol class="timeline">
+          @for (h of d.history; track $index) {
+            <li>
+              <span class="dot" aria-hidden="true"></span>
+              <div>
+                <strong>{{ h.to | enumLabel }}</strong>
+                @if (h.from) {
+                  <span class="text-muted"> from {{ h.from | enumLabel }}</span>
+                }
+                <div class="small text-muted">{{ h.at | istDate: 'datetime' }}@if (h.by) { · {{ h.by }}}</div>
+                @if (h.note) {
+                  <div class="small">“{{ h.note }}”</div>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+}

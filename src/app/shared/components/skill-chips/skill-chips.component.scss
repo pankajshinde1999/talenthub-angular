@@ -1,0 +1,27 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    font-size: 12px;
+    line-height: 22px;
+    padding: 0 10px;
+    border-radius: 11px;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .match {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  .more {
+    background: transparent;
+    border: 1px dashed var(--mat-sys-outline-variant);
+  }
+}

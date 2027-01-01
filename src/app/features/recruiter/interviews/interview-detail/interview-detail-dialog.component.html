@@ -1,0 +1,95 @@
+<h2 mat-dialog-title>
+  {{ iv().candidate.fullName }} — round {{ iv().round }}
+  <span class="status" [attr.data-status]="iv().status">{{ iv().status | enumLabel }}</span>
+</h2>
+<mat-dialog-content>
+  <dl class="facts">
+    <dt>Job</dt>
+    <dd>{{ iv().job.title }}</dd>
+    <dt>When</dt>
+    <dd>{{ iv().scheduledAt | istDate: 'datetime' }} – {{ endsAt() | istDate: 'time' }} ({{ iv().durationMinutes }} min)</dd>
+    <dt>Mode</dt>
+    <dd>
+      {{ iv().mode | enumLabel }}
+      @if (iv().meetingLink) {
+        · <a [href]="iv().meetingLink" target="_blank" rel="noopener">Join link</a>
+      }
+      @if (iv().location) {
+        · {{ iv().location }}
+      }
+    </dd>
+    <dt>Interviewers</dt>
+    <dd>{{ names() }}</dd>
+    @if (iv().cancelReason) {
+      <dt>Cancelled</dt>
+      <dd>{{ iv().cancelReason }}</dd>
+    }
+  </dl>
+
+  <h3>Feedback</h3>
+  @for (f of iv().feedback ?? []; track f.interviewer.id) {
+    <div class="fb">
+      <div class="fb-head">
+        <strong>{{ f.interviewer.fullName }}</strong>
+        <app-rating-stars [value]="f.rating" />
+        <span class="rec" [attr.data-rec]="f.recommendation">{{ f.recommendation | enumLabel }}</span>
+      </div>
+      @if (f.comments) {
+        <p>{{ f.comments }}</p>
+      }
+    </div>
+  } @empty {
+    <p class="text-muted">No feedback yet.</p>
+  }
+
+  @if (canGiveFeedback()) {
+    <form [formGroup]="feedbackForm" (ngSubmit)="submitFeedback()" class="fb-form" novalidate>
+      <h4>{{ myFeedback() ? 'Update your feedback' : 'Your feedback' }}</h4>
+      <div class="stars-row">
+        <span>Rating</span>
+        <app-rating-stars [value]="feedbackForm.controls.rating.value" [editable]="true" (rated)="setRating($event)" />
+        @if (feedbackForm.controls.rating.invalid && feedbackForm.touched) {
+          <span class="error">Required</span>
+        }
+      </div>
+      <mat-form-field class="full-width">
+        <mat-label>Recommendation</mat-label>
+        <mat-select formControlName="recommendation">
+          @for (r of recommendations; track r) {
+            <mat-option [value]="r">{{ r | enumLabel }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="full-width">
+        <mat-label>Comments</mat-label>
+        <textarea matInput formControlName="comments" rows="3" maxlength="3000"></textarea>
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()">Save feedback</button>
+    </form>
+  } @else if (isInterviewer() && !started() && iv().status === 'SCHEDULED') {
+    <p class="text-muted small">You can add feedback once the interview has started.</p>
+  }
+
+  @if (cancelling()) {
+    <div class="cancel-box">
+      <mat-form-field class="full-width">
+        <mat-label>Reason (optional, shared with participants)</mat-label>
+        <input matInput [formControl]="cancelReason" maxlength="300" />
+      </mat-form-field>
+      <button mat-flat-button class="danger-btn" (click)="confirmCancel()" [disabled]="busy()">Cancel interview</button>
+      <button mat-button (click)="cancelling.set(false)">Keep it</button>
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-button (click)="downloadIcs()"><mat-icon>event</mat-icon> .ics</button>
+  <a mat-button [routerLink]="['/recruiter/applications', iv().applicationId]" (click)="close()">Applicant</a>
+  <span class="spacer"></span>
+  @if (iv().status === 'SCHEDULED') {
+    @if (!cancelling()) {
+      <button mat-button class="danger" (click)="cancelling.set(true)">Cancel…</button>
+    }
+    <button mat-stroked-button (click)="reschedule()" [disabled]="!iv().canReschedule">Reschedule</button>
+  }
+  <button mat-flat-button (click)="close()">Close</button>
+</mat-dialog-actions>

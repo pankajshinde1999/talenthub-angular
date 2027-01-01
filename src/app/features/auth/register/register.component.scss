@@ -1,0 +1,18 @@
+@use 'auth-card';
+
+@include auth-card.auth-page;
+
+.tab-form {
+  padding-top: 20px;
+}
+
+.section {
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-primary);
+  margin: 4px 0 12px;
+}
+
+.hint {
+  font-size: 13px;
+  margin: 0 0 8px;
+}

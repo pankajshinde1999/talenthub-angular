@@ -1,0 +1,8 @@
+<div class="empty" role="status">
+  <mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
+  <p class="message">{{ message() }}</p>
+  @if (hint()) {
+    <p class="text-muted">{{ hint() }}</p>
+  }
+  <ng-content />
+</div>

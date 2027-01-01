@@ -1,0 +1,125 @@
+<mat-sidenav-container class="container" [hasBackdrop]="true">
+  <mat-sidenav
+    position="end"
+    mode="over"
+    class="drawer"
+    [opened]="!!openId()"
+    (closed)="openId.set(null)"
+    [style.width]="isMobile() ? '100%' : '560px'"
+  >
+    @if (openId(); as appId) {
+      <app-applicant-detail [id]="appId" [embedded]="true" (closed)="openId.set(null)" (changed)="onApplicantChange($event)" />
+    }
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <div class="title-row">
+      <a mat-icon-button routerLink="/recruiter/jobs" aria-label="Back to jobs"><mat-icon>arrow_back</mat-icon></a>
+      <div>
+        <h1>{{ job.value()?.title ?? 'Pipeline' }}</h1>
+        <p class="text-muted">
+          {{ store.total() }} candidate{{ store.total() === 1 ? '' : 's' }}
+          @if (job.value(); as j) {
+            · {{ j.status | enumLabel }} · {{ j.openings }} opening{{ j.openings === 1 ? '' : 's' }}
+          }
+        </p>
+      </div>
+      <span class="spacer"></span>
+      @if (job.value(); as j) {
+        <a mat-button [routerLink]="['/recruiter/jobs', j.id, 'edit']"><mat-icon>edit</mat-icon> Edit job</a>
+      }
+    </div>
+
+    <div class="toolbar">
+      <mat-form-field subscriptSizing="dynamic" class="search">
+        <mat-icon matPrefix>search</mat-icon>
+        <mat-label>Search candidates</mat-label>
+        <input matInput [formControl]="searchCtrl" />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic" class="rating">
+        <mat-label>Rating</mat-label>
+        <mat-select [value]="minRating()" (selectionChange)="minRating.set($event.value)">
+          <mat-option [value]="0">Any</mat-option>
+          @for (r of [5, 4, 3, 2, 1]; track r) {
+            <mat-option [value]="r">{{ r }}★ & up</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-slide-toggle [checked]="selectMode()" (change)="toggleSelectMode($event.checked)">Select</mat-slide-toggle>
+      @if (selectMode()) {
+        <button mat-flat-button class="danger-btn" [disabled]="!selected().size" (click)="bulkReject()">
+          Reject {{ selected().size || '' }}
+        </button>
+      }
+      <span class="spacer"></span>
+      <button mat-icon-button (click)="store.reload()" aria-label="Refresh board"><mat-icon>refresh</mat-icon></button>
+    </div>
+
+    @if (store.loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @if (store.error()) {
+      <div class="form-error" role="alert">{{ store.error() }} <button mat-button (click)="store.reload()">Retry</button></div>
+    }
+    @if (filtering()) {
+      <p class="text-muted hint">Filters are on — dragging still places cards correctly among the visible ones.</p>
+    }
+
+    <div class="board" cdkDropListGroup>
+      @for (stage of columns; track stage) {
+        <section class="column" [attr.data-stage]="stage">
+          <header>
+            <span>{{ stage | enumLabel }}</span>
+            <span class="count">{{ store.counts()[stage] }}</span>
+          </header>
+          <div
+            class="cards"
+            cdkDropList
+            [id]="stage"
+            [cdkDropListData]="view()[stage]"
+            [cdkDropListEnterPredicate]="canEnter(stage)"
+            [cdkDropListDisabled]="selectMode()"
+            (cdkDropListDropped)="onDrop($event)"
+            [attr.aria-label]="(stage | enumLabel) + ' column'"
+          >
+            @for (card of view()[stage]; track card.id) {
+              <app-applicant-card
+                cdkDrag
+                [cdkDragData]="card"
+                [card]="card"
+                [selectable]="selectMode()"
+                [selected]="selected().has(card.id)"
+                (open)="open(card)"
+                (selectToggle)="toggleSelect(card.id, $event)"
+              >
+                <div *cdkDragPlaceholder class="placeholder"></div>
+              </app-applicant-card>
+            } @empty {
+              <p class="empty">No candidates</p>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- WITHDRAWN: collapsed, read-only (only candidates can withdraw) -->
+      <section class="column withdrawn" [class.collapsed]="!showWithdrawn()">
+        <header>
+          <button mat-icon-button (click)="showWithdrawn.set(!showWithdrawn())" [attr.aria-label]="showWithdrawn() ? 'Collapse withdrawn' : 'Expand withdrawn'">
+            <mat-icon>{{ showWithdrawn() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+          </button>
+          <span class="vertical">Withdrawn</span>
+          <span class="count">{{ store.counts()['WITHDRAWN'] }}</span>
+        </header>
+        @if (showWithdrawn()) {
+          <div class="cards">
+            @for (card of view()['WITHDRAWN']; track card.id) {
+              <app-applicant-card [card]="card" (open)="open(card)" />
+            } @empty {
+              <p class="empty">None</p>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>

@@ -1,0 +1,81 @@
+:host {
+  display: block;
+  max-width: 920px;
+}
+
+.section {
+  margin-bottom: 16px;
+
+  h2 {
+    font: var(--mat-sys-title-medium);
+    margin: 4px 0 12px;
+  }
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.status {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: var(--mat-sys-surface-container-high);
+
+  &[data-status='OPEN'] {
+    background: #e6f4ea;
+    color: #1e7e34;
+  }
+
+  &[data-status='PAUSED'] {
+    background: #fff4e5;
+    color: #b26a00;
+  }
+
+  &[data-status='CLOSED'] {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.editor {
+  margin-top: 12px;
+}
+
+.preview {
+  min-height: 240px;
+  padding: 16px 4px;
+}
+
+.salary {
+  margin-top: 12px;
+}
+
+.openings {
+  margin-top: 16px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-size: 13px;
+  margin: -8px 0 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.danger {
+  color: var(--mat-sys-error);
+}

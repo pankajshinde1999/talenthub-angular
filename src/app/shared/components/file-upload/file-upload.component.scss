@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.drop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--mat-sys-outline-variant);
+  border-radius: 10px;
+  font-size: 14px;
+
+  &.dragging {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+  }
+}
+
+mat-progress-bar {
+  margin-top: 8px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
